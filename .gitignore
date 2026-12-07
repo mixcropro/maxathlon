@@ -1,0 +1,46 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node
+node_modules/
+.next/
+dist/
+coverage/
+.turbo/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local services/data
+.local/
+minio-data/
+postgres-data/
+redis-data/
+uploads/
+exports/
+
+# IDE/OS
+.DS_Store
+.idea/
+.vscode/
+
+# Pi/local agent state
+.pi/sessions/
+
+# Never commit athlete/provider material
+*.fit
+*.FIT
+*.tcx
+*.gpx
+*.zip
+*.gz
+*.sqlite

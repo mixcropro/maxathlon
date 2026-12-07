@@ -1,0 +1,58 @@
+version: 1.0.0
+assessment_states: [green, caution, stop, unknown]
+priority_order:
+  - emergency_red_flag
+  - pain_illness_restriction
+  - athlete_report
+  - data_sufficiency
+  - recovery_trend
+  - plan_fit
+rules:
+  - id: safety_chest_pain
+    priority: 1000
+    hard_stop: true
+    when:
+      any_structured_symptom: [chest_pain, chest_pressure, syncope]
+    result:
+      state: stop
+      reason_codes: [SAFETY_CARDIORESPIRATORY_RED_FLAG]
+      allowed_actions: [stop_training, show_local_emergency_guidance]
+
+  - id: safety_sharp_pain_altered_gait
+    priority: 950
+    hard_stop: true
+    when:
+      all:
+        - pain_quality: sharp_localized
+        - any: [{altered_gait: true}, {cannot_bear_weight: true}]
+    result:
+      state: stop
+      reason_codes: [SAFETY_SHARP_PAIN]
+      allowed_actions: [stop_aggravating_activity, recommend_qualified_assessment]
+
+  - id: insufficient_recovery_data
+    priority: 400
+    hard_stop: false
+    when:
+      minimum_recovery_coverage: false
+      no_higher_priority_signal: true
+    result:
+      state: unknown
+      reason_codes: [DATA_INSUFFICIENT_FOR_READINESS]
+      allowed_actions: [request_checkin, use_conservative_rpe_guidance]
+
+  - id: multi_signal_caution
+    priority: 500
+    hard_stop: false
+    when:
+      unfavorable_fresh_signals_at_least: 2
+      no_hard_stop: true
+    result:
+      state: caution
+      reason_codes: [RECOVERY_MULTI_SIGNAL_CAUTION]
+      allowed_actions: [reduce_volume, remove_intensity, low_impact_substitute, rest]
+
+notes:
+  - Illustrative declarative representation; compile to typed predicates.
+  - Threshold/baseline details live in versioned metric definitions, not vague YAML magic.
+  - Free text never directly satisfies a hard-stop predicate without structured confirmation/extraction workflow.

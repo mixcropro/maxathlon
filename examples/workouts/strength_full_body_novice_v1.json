@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "id": "strength_full_body_novice_a",
+  "version": "1.0.0",
+  "sport": "strength",
+  "purpose": "general_strength_technique",
+  "title": "Novice Full-Body Strength A",
+  "level": ["beginner"],
+  "duration": {"defaultSeconds": 2700, "minSeconds": 1800, "maxSeconds": 3600},
+  "equipment": ["dumbbell_or_kettlebell", "bench_or_box", "band_or_cable"],
+  "contraindicationTags": ["requires_symptom_and_restriction_screen"],
+  "steps": [
+    {
+      "kind": "warmup",
+      "durationSeconds": 480,
+      "instruction": "Easy general warm-up, movement rehearsal, and light ramp sets.",
+      "target": {"type": "rpe", "min": 1, "max": 3, "unit": "0-10"}
+    },
+    {
+      "kind": "work",
+      "durationSeconds": 1920,
+      "instruction": "Complete the reviewed exercise prescription with controlled technique and the target repetitions in reserve.",
+      "target": {"type": "free", "min": null, "max": null, "unit": null}
+    },
+    {
+      "kind": "cooldown",
+      "durationSeconds": 300,
+      "instruction": "Finish with easy movement and record RIR, technique, and any symptoms.",
+      "target": {"type": "free", "min": null, "max": null, "unit": null}
+    }
+  ],
+  "strengthExercises": [
+    {"exerciseKey": "goblet_squat", "order": 1, "warmupSets": [{"reps": 8, "instruction": "light technique set"}], "workSets": 3, "repMin": 6, "repMax": 8, "targetRIRMin": 2, "targetRIRMax": 4, "restSecondsMin": 120, "restSecondsMax": 180, "substitutionGroup": "knee_dominant_novice_v1", "stopCriteria": ["sharp_pain", "technique_breakdown", "target_effort_exceeded", "dizziness", "unusual_breathlessness"]},
+    {"exerciseKey": "dumbbell_rdl", "order": 2, "warmupSets": [], "workSets": 2, "repMin": 6, "repMax": 10, "targetRIRMin": 2, "targetRIRMax": 4, "restSecondsMin": 120, "restSecondsMax": 180, "substitutionGroup": "hinge_novice_v1", "stopCriteria": ["sharp_pain", "technique_breakdown", "target_effort_exceeded", "dizziness", "unusual_breathlessness"]},
+    {"exerciseKey": "incline_pushup", "order": 3, "warmupSets": [], "workSets": 2, "repMin": 6, "repMax": 12, "targetRIRMin": 2, "targetRIRMax": 4, "restSecondsMin": 60, "restSecondsMax": 120, "substitutionGroup": "horizontal_push_novice_v1", "stopCriteria": ["sharp_pain", "technique_breakdown", "target_effort_exceeded", "dizziness", "unusual_breathlessness"]},
+    {"exerciseKey": "band_row", "order": 4, "warmupSets": [], "workSets": 2, "repMin": 8, "repMax": 12, "targetRIRMin": 2, "targetRIRMax": 4, "restSecondsMin": 60, "restSecondsMax": 120, "substitutionGroup": "horizontal_pull_novice_v1", "stopCriteria": ["sharp_pain", "technique_breakdown", "target_effort_exceeded", "dizziness", "unusual_breathlessness"]}
+  ],
+  "targetFallbackOrder": ["rir", "technique"],
+  "fuelingCategory": "none",
+  "scalingRules": {"progression": "double_progression_after_repeated_success", "noAutomated1RM": true},
+  "review": {"status": "draft", "reviewer": "REPLACE_WITH_QUALIFIED_REVIEWER", "reviewedAt": "2026-12-07", "nextReviewAt": null, "references": []}
+}

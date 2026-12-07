@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enduranceos.example/schemas/workout.schema.json",
+  "title": "StructuredWorkoutTemplate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "version", "sport", "purpose", "title", "duration", "equipment", "steps", "targetFallbackOrder", "review"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "sport": {"enum": ["swim", "bike", "run", "strength", "mobility", "recovery", "brick"]},
+    "purpose": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 120},
+    "level": {"type": "array", "uniqueItems": true, "items": {"enum": ["beginner", "intermediate", "advanced"]}},
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultSeconds", "minSeconds", "maxSeconds"],
+      "properties": {
+        "defaultSeconds": {"type": "integer", "minimum": 300},
+        "minSeconds": {"type": "integer", "minimum": 300},
+        "maxSeconds": {"type": "integer", "minimum": 300}
+      }
+    },
+    "equipment": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "contraindicationTags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}},
+    "strengthExercises": {"type": "array", "items": {"$ref": "#/$defs/strengthExercise"}},
+    "targetFallbackOrder": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["power", "pace", "heart_rate", "rpe", "rir", "technique"]}},
+    "fuelingCategory": {"enum": ["none", "optional", "short_quality", "endurance_60_90", "long_90_plus", "race_specific"]},
+    "scalingRules": {"type": "object"},
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "reviewedAt"],
+      "properties": {
+        "status": {"enum": ["draft", "approved", "retired"]},
+        "reviewer": {"type": "string"},
+        "reviewedAt": {"type": "string", "format": "date"},
+        "nextReviewAt": {"type": ["string", "null"], "format": "date"},
+        "references": {"type": "array", "items": {"type": "string", "format": "uri"}}
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "durationSeconds", "instruction"],
+      "properties": {
+        "kind": {"enum": ["warmup", "work", "recovery", "cooldown", "transition"]},
+        "durationSeconds": {"type": "integer", "minimum": 1},
+        "repeat": {"type": "integer", "minimum": 1, "maximum": 100},
+        "instruction": {"type": "string", "minLength": 1, "maxLength": 500},
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {"enum": ["power_percent_ftp", "pace_percent_threshold", "heart_rate_zone", "rpe", "free"]},
+            "min": {"type": ["number", "null"]},
+            "max": {"type": ["number", "null"]},
+            "unit": {"type": ["string", "null"]}
+          }
+        }
+      }
+    },
+    "strengthExercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exerciseKey", "order", "workSets", "repMin", "repMax", "targetRIRMin", "targetRIRMax", "restSecondsMin", "restSecondsMax", "stopCriteria"],
+      "properties": {
+        "exerciseKey": {"type": "string"},
+        "order": {"type": "integer", "minimum": 1},
+        "warmupSets": {"type": "array", "items": {"type": "object"}},
+        "workSets": {"type": "integer", "minimum": 1, "maximum": 10},
+        "repMin": {"type": "integer", "minimum": 1, "maximum": 100},
+        "repMax": {"type": "integer", "minimum": 1, "maximum": 100},
+        "targetRIRMin": {"type": "number", "minimum": 0, "maximum": 10},
+        "targetRIRMax": {"type": "number", "minimum": 0, "maximum": 10},
+        "restSecondsMin": {"type": "integer", "minimum": 0, "maximum": 900},
+        "restSecondsMax": {"type": "integer", "minimum": 0, "maximum": 900},
+        "substitutionGroup": {"type": ["string", "null"]},
+        "stopCriteria": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["sharp_pain", "technique_breakdown", "target_effort_exceeded", "dizziness", "unusual_breathlessness"]}}
+      }
+    }
+  }
+}

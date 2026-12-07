@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enduranceos.example/schemas/recommendation.schema.json",
+  "title": "RecommendationDraft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "recommendationType",
+    "athleteId",
+    "subject",
+    "summary",
+    "reasonCodes",
+    "evidenceRefs",
+    "changes",
+    "uncertainties",
+    "requiresConfirmation"
+  ],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "recommendationType": {
+      "enum": ["keep_workout", "modify_workout", "replace_workout", "move_workout", "cancel_workout", "modify_plan", "request_information", "safety_stop"]
+    },
+    "athleteId": {"type": "string", "format": "uuid"},
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "expectedVersion"],
+      "properties": {
+        "type": {"enum": ["workout", "plan", "athlete"]},
+        "id": {"type": "string", "format": "uuid"},
+        "expectedVersion": {"type": "integer", "minimum": 0}
+      }
+    },
+    "summary": {"type": "string", "minLength": 1, "maxLength": 800},
+    "reasonCodes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,80}$"}
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "maxItems": 30,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^(profile|constraint|workout|plan|activity|metric|readiness|checkin|race|knowledge|strength):[A-Za-z0-9._:-]+$"}
+    },
+    "changes": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {"$ref": "#/$defs/change"}
+    },
+    "alternatives": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "tradeoff"],
+        "properties": {
+          "summary": {"type": "string", "maxLength": 400},
+          "tradeoff": {"type": "string", "maxLength": 600}
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {"type": "string", "maxLength": 400}
+    },
+    "uncertainties": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {"type": "string", "maxLength": 400}
+    },
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "durationDeltaSeconds": {"type": ["integer", "null"]},
+        "estimatedLoadDelta": {"type": ["number", "null"]},
+        "affectedWorkoutIds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "format": "uuid"}},
+        "text": {"type": "string", "maxLength": 800}
+      }
+    },
+    "requiresConfirmation": {"type": "boolean"},
+    "expiresAt": {"type": ["string", "null"], "format": "date-time"}
+  },
+  "$defs": {
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "path"],
+      "properties": {
+        "op": {"enum": ["replace", "add", "remove"]},
+        "path": {
+          "enum": [
+            "/scheduledLocalDate",
+            "/scheduledLocalTime",
+            "/durationSeconds",
+            "/templateId",
+            "/workoutVersionId",
+            "/status",
+            "/notes/athleteVisible",
+            "/strength/volumeScale",
+            "/targets/intensityScale"
+          ]
+        },
+        "value": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bike_aerobic_endurance_60",
+  "version": "1.0.0",
+  "sport": "bike",
+  "purpose": "aerobic_endurance",
+  "title": "Aerobic Endurance Ride — 60 minutes",
+  "level": ["beginner", "intermediate", "advanced"],
+  "duration": {"defaultSeconds": 3600, "minSeconds": 2700, "maxSeconds": 5400},
+  "equipment": ["bike_or_indoor_trainer"],
+  "contraindicationTags": [],
+  "steps": [
+    {
+      "kind": "warmup",
+      "durationSeconds": 600,
+      "instruction": "Ride easily and gradually settle into smooth cadence.",
+      "target": {"type": "rpe", "min": 2, "max": 3, "unit": "0-10"}
+    },
+    {
+      "kind": "work",
+      "durationSeconds": 2700,
+      "instruction": "Sustainable aerobic riding; keep the effort conversational and avoid turning this into tempo.",
+      "target": {"type": "power_percent_ftp", "min": 0.6, "max": 0.7, "unit": "fraction"}
+    },
+    {
+      "kind": "cooldown",
+      "durationSeconds": 300,
+      "instruction": "Ride very easily.",
+      "target": {"type": "rpe", "min": 1, "max": 2, "unit": "0-10"}
+    }
+  ],
+  "targetFallbackOrder": ["power", "heart_rate", "rpe"],
+  "fuelingCategory": "optional",
+  "scalingRules": {
+    "preservePurpose": true,
+    "shorteningRule": "shorten_work_segment_first_without_adding_intensity",
+    "doNotScaleBelowSeconds": 2700
+  },
+  "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_REVIEWER",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+  }
+}
