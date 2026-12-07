@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ v.day.strftime("%A %d %B") }}</h1>
+
+<section class="card state-{{ v.readiness.state.value }}">
+  <div class="ready"><span class="dot">{{ v.icon }}</span>
+    <div><b>Readiness: {{ v.label }}</b>
+      <div class="small muted">{{ v.readiness.state.value|upper }} &middot; engine {{ v.readiness.engine_version }}</div></div>
+  </div>
+  {% if v.escalation %}<p class="alert">{{ v.escalation }}</p>{% endif %}
+  <ul class="small">{% for r in v.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if v.readiness.missing %}<p class="small muted">Missing: {{ v.readiness.missing|join(", ") }} &mdash; <a href="/checkin">do the 15-second check-in</a></p>{% endif %}
+  {% if v.metrics %}
+  <div class="metrics">{% for k, val in v.metrics.items() %}<div class="metric"><span class="small muted">{{ k }}</span><b>{{ val }}</b></div>{% endfor %}</div>
+  <p class="provenance">HRV, resting HR and sleep: measured by your device. Fitness/form: calculated training-load context, not a fitness test.</p>
+  {% endif %}
+</section>
+
+{% for r, e in pending %}
+<section class="card">
+  <h2>Suggestion waiting for you</h2>
+  <p><b>{{ e.summary }}</b></p>
+  <ul class="small">{% for w in e.why %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% if e.impact %}<p class="small muted">{{ e.impact }}</p>{% endif %}
+  <form method="post" action="/recommendation/{{ r.id }}" class="actions">
+    <button name="decision" value="accept">Accept</button>
+    <button name="decision" value="reject" class="secondary">Keep original</button>
+  </form>
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>Today's training</h2>
+  {% if not has_plan %}<p>No plan yet. <a href="/onboarding">Complete your profile</a> to generate one.</p>{% endif %}
+  {% for w, c in v.workouts %}
+  <a class="session sport-{{ w.sport }}" href="/workout/{{ w.id }}">
+    <b>{{ c.title }}</b> &middot; {{ c.duration_s|minutes }}
+    {% if w.key %}<span class="tag key">key</span>{% endif %}
+    {% if w.status != "scheduled" %}<span class="tag {{ 'done' if w.status == 'completed' else 'skipped' }}">{{ w.status }}</span>{% endif %}
+    <div class="small muted">{{ c.stimulus }}</div>
+  </a>
+  {% else %}{% if has_plan %}<p>Rest day.</p>{% endif %}{% endfor %}
+  <p><b>Coach:</b> {{ v.observation }}</p>
+  <div class="actions"><a class="btn" href="/coach">Ask the coach</a><a class="btn" href="/checkin">Check-in</a></div>
+</section>
+
+<section class="card">
+  <h2>Coming up</h2>
+  {% for w, c in v.upcoming %}
+  <a class="session sport-{{ w.sport }}" href="/workout/{{ w.id }}">{{ w.local_date.strftime("%a") }} &middot; {{ c.title }} &middot; {{ c.duration_s|minutes }}{% if w.key %} <span class="tag key">key</span>{% endif %}</a>
+  {% else %}<p class="muted">Nothing scheduled in the next three days.</p>{% endfor %}
+</section>
+<p class="small muted">Last sync: {{ user.last_sync_at.strftime("%d %b %H:%M") if user.last_sync_at else "never" }} {{ user.last_sync_status }}</p>
+{% endblock %}

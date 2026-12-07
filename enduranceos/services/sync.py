@@ -1,0 +1,305 @@
+"""Data sync and imports: Garmin (official Personal API), Intervals.icu, files, spreadsheets.
+
+All imports go through ``store_activity`` so deduplication works across sources:
+the same ride from Garmin and Intervals.icu is linked, never double counted.
+"""
+
+import os
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from enduranceos import security
+from enduranceos.db import Activity, AuditEvent, StrengthLog, User, WellnessDay, utc_today, utcnow
+from enduranceos.domain.activity import ActivitySummary
+from enduranceos.domain.dedupe import Fingerprint, Match, classify
+from enduranceos.integrations import garmin, intervals
+from enduranceos.integrations.files import ImportRejected, parse_activity_file
+from enduranceos.integrations.spreadsheet import import_strength_csv
+from enduranceos.services.data import to_summary
+
+SYNC_LOOKBACK_DAYS = int(os.environ.get("SYNC_LOOKBACK_DAYS", "3"))
+FIRST_SYNC_DAYS = 60  # backfill so baselines (HRV, resting HR) work from day one
+
+
+@dataclass(slots=True)
+class SyncResult:
+    activities_new: int = 0
+    activities_linked: int = 0
+    wellness_days: int = 0
+    errors: list[str] = field(default_factory=list)
+
+    def text(self) -> str:
+        parts = [f"{self.activities_new} new activities", f"{self.wellness_days} wellness days"]
+        if self.activities_linked:
+            parts.append(f"{self.activities_linked} duplicates linked")
+        if self.errors:
+            parts.append("errors: " + "; ".join(self.errors))
+        return ", ".join(parts)
+
+
+def store_activity(
+    s: Session,
+    user_id: int,
+    a: ActivitySummary,
+    external_id: str,
+    extra: dict[str, object] | None = None,
+) -> str:
+    """Insert or update one activity; returns 'new', 'updated' or 'linked'."""
+    existing = s.scalars(
+        select(Activity).where(
+            Activity.user_id == user_id,
+            Activity.source == a.source,
+            Activity.external_id == external_id,
+        )
+    ).first()
+    fields = {
+        "sport": a.sport.value,
+        "start_utc": a.start_utc,
+        "local_date": a.local_date,
+        "duration_s": a.duration_s,
+        "distance_m": a.distance_m,
+        "avg_power_w": a.avg_power_w,
+        "normalized_power_w": a.normalized_power_w,
+        "avg_hr_bpm": a.avg_hr_bpm,
+        "avg_speed_mps": a.avg_speed_mps,
+        "elevation_gain_m": a.elevation_gain_m,
+        "indoor": a.indoor,
+        "title": a.title[:200],
+    }
+    if existing:
+        for k, v in fields.items():
+            setattr(existing, k, v)
+        return "updated"
+    row = Activity(
+        user_id=user_id,
+        source=a.source,
+        external_id=external_id,
+        rpe=a.rpe,
+        extra=dict(extra or {}),
+        **fields,
+    )
+    # Link duplicates from other sources (same session recorded twice).
+    window = list(
+        s.scalars(
+            select(Activity).where(
+                Activity.user_id == user_id,
+                Activity.local_date.between(
+                    a.local_date - timedelta(days=1), a.local_date + timedelta(days=1)
+                ),
+                Activity.duplicate_of.is_(None),
+            )
+        ).all()
+    )
+    for other in window:
+        if classify(Fingerprint(a), Fingerprint(to_summary(other))) in (
+            Match.LIKELY_SAME,
+            Match.DUPLICATE,
+        ):
+            row.duplicate_of = other.id
+            s.add(row)
+            return "linked"
+    s.add(row)
+    return "new"
+
+
+def _upsert_wellness(
+    s: Session, user_id: int, day: date, source: str, **values: float | None
+) -> None:
+    row = s.scalars(
+        select(WellnessDay).where(
+            WellnessDay.user_id == user_id, WellnessDay.day == day, WellnessDay.source == source
+        )
+    ).first()
+    if row is None:
+        row = WellnessDay(user_id=user_id, day=day, source=source)
+        s.add(row)
+    for k, v in values.items():
+        if v is not None:
+            setattr(row, k, v)
+
+
+def sync_garmin(s: Session, user: User, today: date | None = None) -> SyncResult:
+    result = SyncResult()
+    key = security.decrypt(user.garmin_key_encrypted)
+    if not key:
+        return result
+    today = today or utc_today()
+    first = user.last_sync_at is None
+    start = today - timedelta(days=FIRST_SYNC_DAYS if first else SYNC_LOOKBACK_DAYS)
+    cached = None
+    token_raw = security.decrypt(user.garmin_token_encrypted)
+    if token_raw and "|" in token_raw:
+        value, exp = token_raw.rsplit("|", 1)
+        cached = garmin.Token(value, float(exp))
+    client = garmin.GarminClient(key, cached_token=cached)
+    try:
+        for raw in client.activities(start, today):
+            mapped = garmin.map_activity(raw)
+            if mapped is None:
+                continue
+            outcome = store_activity(
+                s,
+                user.id,
+                mapped.summary,
+                mapped.external_id,
+                {"garmin_type": mapped.type_key, "provider_tss": mapped.provider_tss},
+            )
+            result.activities_new += outcome == "new"
+            result.activities_linked += outcome == "linked"
+        days = garmin.map_wellness(
+            client.hrv(start, today),
+            client.sleep(start, today),
+            client.daily_summaries(start, today),
+        )
+        for d in days.values():
+            _upsert_wellness(
+                s,
+                user.id,
+                d.day,
+                "garmin",
+                hrv_ms=d.hrv_ms,
+                resting_hr=d.resting_hr,
+                sleep_s=d.sleep_s,
+                sleep_score=d.sleep_score,
+                body_battery=d.body_battery_high,
+                stress=d.stress_avg,
+            )
+        result.wellness_days = len(days)
+    except garmin.GarminError as exc:
+        result.errors.append(str(exc))
+    finally:
+        if client.token:
+            user.garmin_token_encrypted = security.encrypt(
+                f"{client.token.value}|{client.token.expires_at}"
+            )
+        client.close()
+    return result
+
+
+def sync_intervals(s: Session, user: User, today: date | None = None) -> SyncResult:
+    result = SyncResult()
+    key = security.decrypt(user.intervals_key_encrypted)
+    if not key:
+        return result
+    today = today or utc_today()
+    start = today - timedelta(
+        days=FIRST_SYNC_DAYS if user.last_sync_at is None else SYNC_LOOKBACK_DAYS
+    )
+    client = intervals.IntervalsClient(key)
+    try:
+        for raw in client.activities(start, today):
+            m = intervals.map_activity(raw)
+            if m:
+                outcome = store_activity(
+                    s, user.id, m.summary, m.external_id, {"upstream": m.upstream}
+                )
+                result.activities_new += outcome == "new"
+                result.activities_linked += outcome == "linked"
+        w = intervals.map_wellness(client.wellness(start, today))
+        days: dict[date, dict[str, float]] = {}
+        for o in w.hrv_ln_rmssd:
+            days.setdefault(o.day, {})["hrv_ms"] = round(2.718281828**o.value, 1)
+        for o in w.resting_hr:
+            days.setdefault(o.day, {})["resting_hr"] = o.value
+        for o in w.sleep_seconds:
+            days.setdefault(o.day, {})["sleep_s"] = o.value
+        for d, vals in days.items():
+            _upsert_wellness(s, user.id, d, "intervals", **vals)
+        result.wellness_days = len(days)
+    except intervals.ProviderError as exc:
+        result.errors.append(str(exc))
+    finally:
+        client.close()
+    return result
+
+
+def sync_user(s: Session, user: User) -> SyncResult:
+    total = SyncResult()
+    for fn in (sync_garmin, sync_intervals):
+        r = fn(s, user)
+        total.activities_new += r.activities_new
+        total.activities_linked += r.activities_linked
+        total.wellness_days += r.wellness_days
+        total.errors += r.errors
+    user.last_sync_at = utcnow()
+    user.last_sync_status = total.text()[:255]
+    s.add(AuditEvent(user_id=user.id, action="sync", details={"result": total.text()[:500]}))
+    return total
+
+
+def sync_due(user: User, minutes: int = 30) -> bool:
+    if not (user.garmin_key_encrypted or user.intervals_key_encrypted):
+        return False
+    last = user.last_sync_at
+    if last is None:
+        return True
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=utcnow().tzinfo)
+    return utcnow() - last > timedelta(minutes=minutes)
+
+
+def import_file(s: Session, user: User, data: bytes) -> str:
+    try:
+        parsed = parse_activity_file(data, user.timezone)
+    except ImportRejected as exc:
+        return f"Import rejected: {exc}"
+    outcome = store_activity(
+        s,
+        user.id,
+        parsed.summary,
+        parsed.checksum_sha256[:32],
+        {"quality": list(parsed.quality_flags), "decoupling_percent": parsed.decoupling_percent},
+    )
+    return {
+        "new": "Activity imported.",
+        "updated": "Activity updated.",
+        "linked": "Already had this session from another source; linked it.",
+    }[outcome]
+
+
+def import_strength_sheet(s: Session, user: User, text: str) -> str:
+    from enduranceos.content.loader import load_catalog
+
+    res = import_strength_csv(text, load_catalog())
+    for e in res.exposures:
+        s.add(
+            StrengthLog(
+                user_id=user.id,
+                day=e.day,
+                exercise_key=e.exercise_key,
+                equipment_id=e.equipment_id or "",
+                sets=[
+                    {
+                        "reps": x.reps,
+                        "load_kg": x.load_kg,
+                        "rir": x.rir,
+                        "technique_ok": x.technique_ok,
+                        "pain": x.pain,
+                    }
+                    for x in e.sets
+                ],
+                source="sheet",
+            )
+        )
+    msg = f"Imported {len(res.exposures)} exercise sessions."
+    if res.unmapped:
+        msg += " Unknown exercises (not imported): " + ", ".join(
+            f"{u.name}" + (f" (did you mean {', '.join(u.suggestions)}?)" if u.suggestions else "")
+            for u in res.unmapped
+        )
+    if res.errors:
+        first = res.errors[0]
+        msg += f" {len(res.errors)} rows had errors (e.g. line {first.line}: {first.message})."
+    return msg
+
+
+def now_local_date(user: User) -> date:
+    from zoneinfo import ZoneInfo
+
+    try:
+        return datetime.now(ZoneInfo(user.timezone)).date()
+    except Exception:  # noqa: BLE001 - invalid timezone setting falls back to UTC
+        return datetime.now(ZoneInfo("UTC")).date()

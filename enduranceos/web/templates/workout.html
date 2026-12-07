@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ c.title }}</h1>
+<p class="muted">{{ w.local_date.strftime("%A %d %B") }}{% if w.start_time %} &middot; {{ w.start_time.strftime("%H:%M") }}{% endif %} &middot; {{ c.duration_s|minutes }} &middot; {{ w.sport }}
+  {% if w.key %}<span class="tag key">key session</span>{% endif %} <span class="tag">{{ w.status }}</span></p>
+
+{% for r, e in suggestions %}
+<section class="card {{ 'state-caution' if r.status == 'pending_confirmation' else 'state-stop' }}">
+  <h2>{{ "Suggested change" if r.status == "pending_confirmation" else "Suggestion not allowed by safety/plan rules" }}</h2>
+  <p><b>{{ e.summary }}</b></p>
+  <ul class="small">{% for x in e.why %}<li>{{ x }}</li>{% endfor %}{% for x in e.policy_codes %}<li>Blocked: {{ x }}</li>{% endfor %}</ul>
+  {% for alt in e.alternatives %}<p class="small">Option: {{ alt.summary }} &mdash; {{ alt.tradeoff }}</p>{% endfor %}
+  {% if r.status == "pending_confirmation" %}
+  <form method="post" action="/recommendation/{{ r.id }}" class="actions"><button name="decision" value="accept">Accept</button><button name="decision" value="reject" class="secondary">Keep original</button></form>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>Purpose</h2><p>{{ c.stimulus or "Session as planned." }}</p>
+  {% if why %}<details><summary>Why this session looks like this</summary><ul class="small">{% for r in why %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if c.review == "draft" %}<p class="provenance">Workout template awaiting review by a qualified coach.</p>{% endif %}
+  {% if c.note %}<p class="small">{{ c.note }}</p>{% endif %}
+</section>
+
+{% if steps %}
+<section class="card"><h2>Structure</h2>
+<table><tr><th>Step</th><th>Time</th><th>Target</th><th>How</th></tr>
+{% for st in steps %}<tr><td>{{ st.kind }}{% if st.repeat > 1 %} &times;{{ st.repeat }}{% endif %}</td><td>{{ st.duration_s|minutes if st.duration_s >= 60 else st.duration_s ~ " s" }}</td>
+<td>{{ st.target_text }}{% if st.fallback_used %}<div class="provenance">{{ st.note or "fallback target" }}</div>{% endif %}</td><td class="small">{{ st.instruction }}</td></tr>{% endfor %}
+</table></section>
+{% endif %}
+
+{% if strength %}
+<section class="card"><h2>Exercises</h2>
+<table><tr><th>Exercise</th><th>Sets &times; reps</th><th>Effort</th><th>Suggested load</th></tr>
+{% for e in strength %}<tr><td><b>{{ e.name }}</b>{% if e.substituted_from %}<div class="provenance">swapped for your equipment/restrictions</div>{% endif %}<div class="small muted">{{ e.cues|join(" · ") }}</div></td>
+<td>{{ e.sets }} &times; {{ e.rep_min }}-{{ e.rep_max }}<div class="small muted">rest {{ e.rest_s[0] }}-{{ e.rest_s[1] }} s</div></td>
+<td>{{ e.rir_min|int }}-{{ e.rir_max|int }} reps in reserve</td>
+<td>{{ (e.suggested_load_kg|round(1) ~ " kg") if e.suggested_load_kg else "start light" }}<div class="small muted">{{ e.advice_codes|map("reason")|join(" ") }}</div></td></tr>{% endfor %}
+</table><p class="small"><a href="/strength">Log your sets</a> so progression can adapt.</p></section>
+{% endif %}
+
+{% if c.fueling %}<section class="card"><h2>Fuelling</h2><p>{{ c.fueling }}</p></section>{% endif %}
+
+<section class="card"><h2>Adjust this session</h2>
+<form method="post" action="/workout/{{ w.id }}/adapt" class="stack">
+  <div class="row">
+    <label>What's going on? <select name="trigger">
+      <option value="less_time">I have less time</option><option value="tired">I feel tired</option>
+      <option value="poor_sleep">I slept badly</option><option value="soreness">I'm very sore</option>
+      <option value="pain">I have pain</option><option value="illness">I feel ill</option>
+      <option value="missed">I missed it</option><option value="pool_unavailable">Pool unavailable</option>
+      <option value="gym_unavailable">Gym unavailable</option><option value="equipment_unavailable">Bike/equipment unavailable</option>
+      <option value="bad_weather">Bad weather (go indoors)</option><option value="travel">I'm travelling</option></select></label>
+    <label>Minutes available (if less time) <input name="minutes" type="number" min="0"></label>
+  </div>
+  <div class="actions"><button>Suggest a change</button></div>
+  <p class="small muted">You'll see the suggestion and its reasons before anything changes. Pain or illness? Do the <a href="/checkin">check-in</a> first.</p>
+</form></section>
+
+<section class="card"><h2>Done?</h2>
+<form method="post" action="/workout/{{ w.id }}/status" class="stack">
+  <div class="row"><label>How hard was it (RPE 0-10)? <input name="rpe" type="number" min="0" max="10"></label>
+  <label>Notes <input name="notes"></label></div>
+  <div class="actions"><button name="status" value="completed">Mark completed</button><button name="status" value="skipped" class="secondary">Skipped</button></div>
+</form></section>
+
+{% if versions|length > 1 %}
+<section class="card"><h2>History</h2><ul class="small">{% for v in versions %}<li>v{{ v.version }} &middot; {{ v.created_by }} &middot; {{ v.content.title }} &middot; {{ v.content.duration_s|minutes }}{% if v.reason_codes %} &middot; {{ v.reason_codes|map("reason")|join(" ") }}{% endif %}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

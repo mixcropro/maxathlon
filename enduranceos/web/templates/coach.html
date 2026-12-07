@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Coach</h1>
+<p class="muted">{% if ai %}AI coach ({{ user.ai_provider }}{% if user.ai_model %}, {{ user.ai_model }}{% endif %}) using your real data. Changes are only suggested; you confirm them.{% else %}Guided coach (no AI). Add your own AI key in <a href="/settings">Settings</a> for open conversation.{% endif %}</p>
+<div class="chat card">
+{% for m in history %}<div class="msg {{ m.role }}">{{ m.content }}</div>{% else %}<p class="muted">Ask anything about your training, recovery, strength, nutrition or race.</p>{% endfor %}
+<span id="latest"></span>
+</div>
+<form method="post" action="/coach" class="card stack">
+  <div class="chips">{% for q in questions %}<button type="submit" name="message" value="{{ q }}">{{ q }}</button>{% endfor %}</div>
+  <label>Your question <textarea name="message" rows="2" placeholder="e.g. I only have 40 minutes today, what should I do?"></textarea></label>
+  <div class="actions"><button>Send</button></div>
+</form>
+{% endblock %}

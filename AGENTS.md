@@ -86,18 +86,16 @@ At minimum:
 - Time-dependent tests freeze time and specify zone.
 - Property tests for calculations with meaningful invariants.
 
-Before declaring completion, run the exact repository commands discovered from configuration. Once bootstrapped, the intended top-level commands are:
+Before declaring completion, run (see ADR-0002 for the current single-app layout):
 
 ```bash
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm test:integration
-pnpm build
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy enduranceos app.py
+uv run pytest
 ```
 
-For Python packages, these should delegate to Ruff, MyPy/Pyright as selected, Pytest, and migration checks. If a command is unavailable, say so; do not claim it ran.
+If a command is unavailable, say so; do not claim it ran.
 
 ## Completion report
 

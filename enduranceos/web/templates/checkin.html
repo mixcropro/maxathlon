@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Morning check-in</h1>
+<p class="muted">15 seconds. Your answers count more than any device number.</p>
+<form method="post" action="/checkin" class="stack card">
+  <div class="row">
+    <label>Fatigue <select name="fatigue"><option value="">-</option>{% for v,t in [(1,"Fresh"),(2,"Normal"),(3,"A bit tired"),(4,"Tired"),(5,"Exhausted")] %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Sleep quality <select name="sleep_quality"><option value="">-</option>{% for v,t in [(5,"Excellent"),(4,"Good"),(3,"OK"),(2,"Poor"),(1,"Very poor")] %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Muscle soreness (0-10) <input name="soreness" type="number" min="0" max="10"></label>
+    <label>Life stress <select name="stress"><option value="">-</option>{% for v,t in [(1,"Low"),(2,"Normal"),(3,"Raised"),(4,"High"),(5,"Very high")] %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Motivation <select name="motivation"><option value="">-</option>{% for v in range(1,6) %}<option>{{ v }}</option>{% endfor %}</select></label>
+  </div>
+  <h2>Symptoms</h2>
+  <div class="checks">{% for sy in symptoms %}<label><input type="checkbox" name="symptoms" value="{{ sy.value }}"> {{ sy.value.replace("_"," ") }}</label>{% endfor %}</div>
+  <h2>Pain</h2>
+  <div class="row">
+    <label>Where? <input name="pain_area" placeholder="e.g. left achilles, right knee"></label>
+    <label>How bad (0-10) <input name="pain_severity" type="number" min="0" max="10"></label>
+    <label>Type <select name="pain_quality">{% for q in qualities %}<option value="{{ q.value }}">{{ q.value }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" name="altered_gait"> It changes how I walk/run</label>
+    <label><input type="checkbox" name="cannot_bear_weight"> I can't put full weight on it</label>
+    <label><input type="checkbox" name="bony_point_tenderness"> Pinpoint pain on the bone</label>
+    <label><input type="checkbox" name="worsens_with_impact"> Worse with impact (running/hopping)</label>
+  </div>
+  <p class="small alert">Chest pain, fainting, severe breathlessness or sudden neurological symptoms: call your local emergency number. This app cannot monitor emergencies.</p>
+  <div class="actions"><button>Save check-in</button></div>
+</form>
+{% endblock %}

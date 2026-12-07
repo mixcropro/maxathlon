@@ -1,0 +1,241 @@
+"""Garmin Connect Personal API (official, for an athlete's *own* data).
+
+How it works (developer.garmin.com/gc-developer-program/personal, verified 2026-12-07):
+1. The athlete creates a Personal API key in Garmin Connect (shown once, has an expiry).
+2. POST /personalapitoken-service/personal-api/personal-api-key/token with
+   ``Authorization: ApiKey <key>`` returns a JWT bearer token (plain text).
+3. Data endpoints are called with ``Authorization: Bearer <token>``.
+
+Personal access is for your own data only. Sharing an app with other athletes requires
+Garmin's Business program (each athlete connects via OAuth). See docs/SPEC_CONFLICTS.md.
+"""
+
+import base64
+import json
+import math
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from typing import Any
+
+import httpx
+
+from enduranceos.domain.activity import ActivitySummary, Sport
+
+BASE_URL = "https://personal.connectapi.garmin.com"
+TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"
+
+# Garmin activity type keys -> our sports. Unknown types become OTHER (never dropped).
+SPORTS = {
+    "cycling": Sport.BIKE,
+    "road_biking": Sport.BIKE,
+    "indoor_cycling": Sport.BIKE,
+    "virtual_ride": Sport.BIKE,
+    "gravel_cycling": Sport.BIKE,
+    "mountain_biking": Sport.BIKE,
+    "running": Sport.RUN,
+    "treadmill_running": Sport.RUN,
+    "trail_running": Sport.RUN,
+    "track_running": Sport.RUN,
+    "virtual_run": Sport.RUN,
+    "lap_swimming": Sport.SWIM,
+    "open_water_swimming": Sport.SWIM,
+    "swimming": Sport.SWIM,
+    "strength_training": Sport.STRENGTH,
+    "yoga": Sport.MOBILITY,
+    "pilates": Sport.MOBILITY,
+}
+INDOOR = {"indoor_cycling", "virtual_ride", "treadmill_running", "virtual_run", "lap_swimming"}
+
+
+class GarminError(RuntimeError):
+    """Safe-to-show error (never contains the key or token)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    value: str = field(repr=False)
+    expires_at: float
+
+
+def _jwt_expiry(token: str) -> float:
+    try:
+        payload = token.split(".")[1]
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        return float(data["exp"])
+    except (IndexError, KeyError, ValueError) as exc:
+        raise GarminError("Garmin returned an unexpected token format") from exc
+
+
+class GarminClient:
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        cached_token: Token | None = None,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        if not api_key:
+            raise GarminError("Garmin personal API key is missing")
+        self._key = api_key
+        self.token = cached_token
+        self._http = httpx.Client(base_url=BASE_URL, timeout=30.0, transport=transport)
+
+    def __repr__(self) -> str:
+        return "GarminClient(<redacted>)"
+
+    def close(self) -> None:
+        self._http.close()
+
+    def _ensure_token(self) -> str:
+        if self.token and self.token.expires_at - time.time() > 3600:
+            return self.token.value
+        resp = self._http.post(TOKEN_PATH, headers={"Authorization": f"ApiKey {self._key}"})
+        if resp.status_code in (401, 403):
+            raise GarminError("Garmin rejected the personal API key (expired or revoked?)")
+        if resp.status_code >= 400:
+            raise GarminError(f"Garmin token service error ({resp.status_code}); will retry later")
+        value = resp.text.strip()
+        self.token = Token(value, _jwt_expiry(value))
+        return value
+
+    def get(self, path: str, params: Mapping[str, Any] | None = None) -> Any:
+        resp = self._http.get(
+            path,
+            params=dict(params or {}),
+            headers={
+                "Authorization": f"Bearer {self._ensure_token()}",
+                "Accept": "application/json",
+            },
+        )
+        if resp.status_code == 204:
+            return None
+        if resp.status_code == 429:
+            raise GarminError("Garmin rate limit reached; will retry later")
+        if resp.status_code in (401, 403):
+            self.token = None
+            raise GarminError("Garmin authorisation failed; check your personal API key")
+        if resp.status_code >= 400:
+            raise GarminError(f"Garmin API error ({resp.status_code})")
+        return resp.json()
+
+    # ---- endpoints (Garmin Connect Personal API OpenAPI 1.0.0) ----
+
+    def activities(self, start: date, end: date, limit: int = 100) -> list[dict[str, Any]]:
+        data = self.get(
+            "/activitylist-service/activities/search/activities",
+            {"startDate": start.isoformat(), "endDate": end.isoformat(), "limit": limit},
+        )
+        return list(data or [])
+
+    def hrv(self, start: date, end: date) -> list[dict[str, Any]]:
+        data = self.get(f"/hrv-service/hrv/daily/{start.isoformat()}/{end.isoformat()}")
+        return list((data or {}).get("hrvSummaries") or [])
+
+    def sleep(self, start: date, end: date) -> list[dict[str, Any]]:
+        data = self.get(
+            "/sleep-service/sleep/dailySleepSummariesByDate",
+            {"startDate": start.isoformat(), "endDate": end.isoformat()},
+        )
+        return list(data or [])
+
+    def daily_summaries(self, start: date, end: date) -> list[dict[str, Any]]:
+        data = self.get(
+            "/usersummary-service/v2/dailysummaries",
+            {"startDate": start.isoformat(), "endDate": end.isoformat()},
+        )
+        return list((data or {}).get("data") or [])
+
+
+# ------------------------------------------------------------------ mapping (pure)
+
+
+def _num(v: object) -> float | None:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return float(v)
+
+
+def _parse_dt(text: str | None) -> datetime | None:
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "").replace(" ", "T"))
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class GarminActivity:
+    summary: ActivitySummary
+    external_id: str
+    type_key: str
+    provider_tss: float | None
+
+
+def map_activity(raw: Mapping[str, Any]) -> GarminActivity | None:
+    ext = raw.get("activityId")
+    start_gmt = _parse_dt(raw.get("startTimeGMT"))
+    start_local = _parse_dt(raw.get("startTimeLocal"))
+    duration = _num(raw.get("movingDuration")) or _num(raw.get("duration"))
+    if ext is None or start_gmt is None or duration is None:
+        return None
+    type_key = str((raw.get("activityType") or {}).get("typeKey") or "other")
+    summary = ActivitySummary(
+        id=f"garmin:{ext}",
+        sport=SPORTS.get(type_key, Sport.OTHER),
+        start_utc=start_gmt.replace(tzinfo=UTC),
+        local_date=(start_local or start_gmt).date(),
+        duration_s=duration,
+        distance_m=_num(raw.get("distance")),
+        avg_power_w=_num(raw.get("avgPower")),
+        normalized_power_w=_num(raw.get("normPower")),
+        avg_hr_bpm=_num(raw.get("averageHR")),
+        avg_speed_mps=_num(raw.get("averageSpeed")),
+        elevation_gain_m=_num(raw.get("elevationGain")),
+        indoor=type_key in INDOOR,
+        source="garmin",
+        title=str(raw.get("activityName") or "")[:200],
+    )
+    return GarminActivity(summary, str(ext), type_key, _num(raw.get("trainingStressScore")))
+
+
+@dataclass(slots=True)
+class GarminDay:
+    day: date
+    hrv_ms: float | None = None  # last-night average (rMSSD-based), ms
+    resting_hr: float | None = None
+    sleep_s: float | None = None
+    sleep_score: float | None = None
+    body_battery_high: float | None = None
+    stress_avg: float | None = None
+
+
+def map_wellness(
+    hrv: list[dict[str, Any]], sleep: list[dict[str, Any]], summaries: list[dict[str, Any]]
+) -> dict[date, GarminDay]:
+    days: dict[date, GarminDay] = {}
+
+    def day_for(text: object) -> GarminDay | None:
+        try:
+            d = date.fromisoformat(str(text))
+        except ValueError:
+            return None
+        return days.setdefault(d, GarminDay(d))
+
+    for h in hrv:
+        if (g := day_for(h.get("calendarDate"))) is not None:
+            g.hrv_ms = _num(h.get("lastNightAvg"))
+    for s in sleep:
+        if (g := day_for(s.get("calendarDate"))) is not None:
+            g.sleep_s = _num(s.get("sleepTimeSeconds"))
+            scores = s.get("sleepScores") or {}
+            overall = scores.get("overall") if isinstance(scores, dict) else None
+            g.sleep_score = _num(overall.get("value")) if isinstance(overall, dict) else None
+    for d in summaries:
+        if (g := day_for(d.get("calendarDate"))) is not None:
+            g.resting_hr = _num((d.get("heartRate") or {}).get("restingValue"))
+            g.stress_avg = _num((d.get("stress") or {}).get("avgLevel"))
+            g.body_battery_high = _num((d.get("bodyBattery") or {}).get("maxValue"))
+    return days

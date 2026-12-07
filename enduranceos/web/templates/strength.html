@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Strength log</h1>
+<form method="post" action="/strength/log" class="card stack">
+  <div class="row">
+    <label>Date <input name="day" type="date" value="{{ today }}" required></label>
+    <label>Exercise <select name="exercise">{% for ex in catalog.exercises.values()|sort(attribute="name") %}<option value="{{ ex.key }}">{{ ex.name }}</option>{% endfor %}</select></label>
+    <label>Equipment / machine (optional) <input name="equipment_id" placeholder="e.g. home dumbbells"></label>
+    <label>Pain during (0-10) <input name="pain" type="number" min="0" max="10" value="0"></label>
+  </div>
+  <table><tr><th>Set</th><th>Reps</th><th>kg</th><th>Reps in reserve</th><th>Form broke down?</th></tr>
+  {% for i in range(1,7) %}<tr><td>{{ i }}</td><td><input name="reps{{ i }}" type="number" min="0"></td><td><input name="load{{ i }}" type="number" step="0.5"></td>
+  <td><input name="rir{{ i }}" type="number" min="0" max="10" step="0.5"></td><td><input type="checkbox" name="bad{{ i }}"></td></tr>{% endfor %}</table>
+  <div class="actions"><button>Save sets</button></div>
+  <p class="small muted">Or import your Google Sheet (CSV) in <a href="/settings">Settings</a>.</p>
+</form>
+<section class="card"><h2>Recent</h2>
+<table><tr><th>Date</th><th>Exercise</th><th>Sets</th></tr>
+{% for l in logs %}<tr><td>{{ l.day }}</td><td>{{ catalog.exercises[l.exercise_key].name if l.exercise_key in catalog.exercises else l.exercise_key }}</td>
+<td class="small">{% for st in l.sets %}{{ st.reps }}{% if st.load_kg %}&times;{{ st.load_kg }}kg{% endif %}{% if st.rir is not none %} @{{ st.rir }}RIR{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nothing logged yet.</td></tr>{% endfor %}</table></section>
+{% endblock %}

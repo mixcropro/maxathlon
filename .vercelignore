@@ -1,0 +1,9 @@
+docs/
+tests/
+tools/
+.pi/
+examples/
+schemas/
+MANIFEST.sha256
+*.db
+.venv/

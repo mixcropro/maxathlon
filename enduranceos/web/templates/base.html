@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>{% block title %}EnduranceOS{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand">EnduranceOS</a>
+    {% if user %}
+    <nav class="topnav">
+      <a href="/calendar">Calendar</a><a href="/strength">Strength</a><a href="/progress">Progress</a>
+      <a href="/nutrition">Nutrition</a><a href="/race">Race</a><a href="/knowledge">Knowledge</a>
+      <a href="/settings">Settings</a>
+      <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user %}
+  <nav class="bottom">
+    <a href="/">Today</a><a href="/calendar">Week</a><a href="/checkin">Check-in</a>
+    <a href="/coach">Coach</a><a href="/progress">Progress</a>
+  </nav>
+  {% endif %}
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");</script>
+</body>
+</html>

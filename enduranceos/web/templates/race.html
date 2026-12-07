@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Race preparation</h1>
+{% if not r %}<p class="card">Add a triathlon goal and race date in your <a href="/onboarding">profile</a> to get pacing, fuelling and a countdown.</p>
+{% else %}
+<section class="card"><h2>{{ r.name }} &middot; {{ r.date.strftime("%d %B %Y") }}</h2><p><b>{{ r.days_to_go }}</b> days to go &middot; {{ r.distance }}</p></section>
+<section class="card"><h2>Pacing plan</h2>
+<table><tr><th>Swim</th><td>{{ r.pacing.swim }}</td></tr><tr><th>Bike</th><td>{{ r.pacing.bike }}</td></tr><tr><th>Run</th><td>{{ r.pacing.run }}</td></tr>
+{% if r.pacing.estimated_total %}<tr><th>Finish</th><td>{{ r.pacing.estimated_total }}</td></tr>{% endif %}</table>
+<ul class="small">{% for x in r.pacing.notes %}<li>{{ x }}</li>{% endfor %}</ul></section>
+<section class="card"><h2>Race fuelling</h2><ul>{% for x in r.fuel.timeline %}<li>{{ x }}</li>{% endfor %}</ul><ul class="small muted">{% for x in r.fuel.notes %}<li>{{ x }}</li>{% endfor %}</ul></section>
+<section class="card"><h2>Countdown</h2><table>{% for m in r.countdown %}<tr><td>{{ m.day.strftime("%d %b") }}</td><td>{{ m.text }}</td></tr>{% endfor %}</table></section>
+<section class="card"><h2>Checklist</h2><ul>{% for x in r.checklist %}<li>{{ x }}</li>{% endfor %}</ul>
+<h3>Transitions</h3><ul>{% for x in r.transitions %}<li>{{ x }}</li>{% endfor %}</ul>
+<h3>If things go wrong</h3><ul>{% for x in r.contingencies %}<li>{{ x }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

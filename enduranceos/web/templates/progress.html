@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Progress</h1>
+<section class="card"><h2>Last week</h2>
+  <p>{{ review.completed }}/{{ review.planned }} planned sessions completed ({{ review.compliance }}). {{ p.compliance }}</p>
+  <ul>{% for x in review.highlights %}<li>✅ {{ x }}</li>{% endfor %}{% for x in review.concerns %}<li>⚠️ {{ x }}</li>{% endfor %}{% for x in review.next %}<li>➡️ {{ x }}</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>Weekly volume</h2>
+<table><tr><th>Week</th><th>Total</th><th>Swim</th><th>Bike</th><th>Run</th><th>Strength</th><th>Load</th></tr>
+{% for w in p.weeks|reverse %}<tr><td>{{ w.week }}</td><td>{{ w.total }}</td><td>{{ w.swim }}</td><td>{{ w.bike }}</td><td>{{ w.run }}</td><td>{{ w.strength }}</td><td>{{ w.load }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No activities yet. Connect Garmin in Settings.</td></tr>{% endfor %}</table>
+<p class="provenance">Load = threshold-normalised training load (100 = 1 h at threshold); calculated, needs FTP/threshold/CSS.</p></section>
+<section class="card"><h2>Fitness, fatigue, form</h2>
+<table><tr><th>Date</th><th>Fitness (CTL)</th><th>Fatigue (ATL)</th><th>Form (TSB)</th></tr>
+{% for x in p.pmc|reverse %}<tr><td>{{ x.day }}</td><td>{{ x.ctl }}</td><td>{{ x.atl }}</td><td>{{ x.tsb }}{% if x.partial %} *{% endif %}</td></tr>{% endfor %}</table>
+<p class="provenance">Workload context, not a fitness test or injury predictor. * = incomplete data or still warming up.</p></section>
+<section class="card"><h2>Benchmarks</h2>
+<table><tr><th>What</th><th>Value</th><th>Date</th><th>Source</th></tr>{% for a in p.anchors|reverse %}<tr><td>{{ a.type.replace("_"," ") }}</td><td>{{ a.value }}</td><td>{{ a.date }}</td><td class="small">{{ a.how }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Add a race result or test in your profile.</td></tr>{% endfor %}</table>
+{% if p.paces %}<h3>Run training paces</h3><div class="metrics">{% for k,v in p.paces.items() %}<div class="metric"><span class="small muted">{{ k }}</span><b>{{ v }}</b></div>{% endfor %}</div><p class="provenance">Estimated from your race result (Daniels VDOT).</p>{% endif %}</section>
+{% if p.efficiency %}<section class="card"><h2>Running efficiency</h2>
+<table><tr><th>Date</th><th>Pace</th><th>Avg HR</th><th>m per heartbeat</th></tr>{% for e in p.efficiency|reverse %}<tr><td>{{ e.day }}</td><td>{{ e.pace }}</td><td>{{ e.hr }}</td><td>{{ e.m_per_beat }}</td></tr>{% endfor %}</table>
+<p class="provenance">Higher m/beat at similar effort usually means better aerobic fitness; heat, hills and fatigue confound it.</p></section>{% endif %}
+{% if p.observations %}<section class="card"><h2>How you respond to training</h2><ul>{% for o in p.observations %}<li>{{ o }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

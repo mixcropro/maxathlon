@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Settings</h1>
+
+<section class="card"><h2>Garmin (automatic sync)</h2>
+<p class="small">Uses Garmin's official <b>Personal API</b>. In Garmin Connect (web), open the <i>Personal API Key</i> page, select <b>Create Key</b>, accept the terms, choose an expiry, and paste the key here. It's shown only once by Garmin and is stored encrypted here.</p>
+<form method="post" action="/settings/connections" class="stack">
+  <label>Garmin personal API key ({{ "saved" if has.garmin else "not set" }}) <input name="garmin_key" type="password" autocomplete="off" placeholder="paste to set or replace"></label>
+  <label>Intervals.icu API key (optional, {{ "saved" if has.intervals else "not set" }}) <input name="intervals_key" type="password" autocomplete="off"></label>
+  <label><input type="checkbox" name="auto_apply" {% if user.auto_apply_reductions %}checked{% endif %}> Automatically apply suggestions that only <b>reduce</b> training (still recorded; adding training always needs your OK)</label>
+  <div class="actions"><button>Save</button>
+  {% if has.garmin %}<button name="remove" value="garmin" class="secondary">Disconnect Garmin</button>{% endif %}
+  {% if has.intervals %}<button name="remove" value="intervals" class="secondary">Disconnect Intervals.icu</button>{% endif %}</div>
+</form>
+<form method="post" action="/sync" class="actions"><button class="secondary">Sync now</button></form>
+<p class="small muted">Automatic sync runs on a schedule and whenever you open the app (if the last sync is over 30 minutes old). Last: {{ user.last_sync_at.strftime("%d %b %H:%M") if user.last_sync_at else "never" }} {{ user.last_sync_status }}</p>
+</section>
+
+<section class="card"><h2>AI coach (optional)</h2>
+<p class="small">Choose any provider and use your own key, or "No AI" (the guided coach still works). Keys are encrypted and never shown again.</p>
+<form method="post" action="/settings/ai" class="stack">
+  <div class="row">
+  <label>Provider <select name="provider"><option value="none" {% if user.ai_provider == "none" %}selected{% endif %}>No AI</option>
+    {% for pid, p in presets.items() %}<option value="{{ pid }}" {% if user.ai_provider == pid %}selected{% endif %}>{{ p.label }}</option>{% endfor %}</select></label>
+  <label>Model (blank = default) <input name="model" value="{{ user.ai_model }}" placeholder="e.g. gemini-flash-latest"></label>
+  <label>API key ({{ "saved" if has.ai else "not set" }}) <input name="api_key" type="password" autocomplete="off"></label>
+  <label>Custom URL (only for "Other") <input name="base_url" value="{{ user.ai_base_url }}" placeholder="https://..."></label>
+  </div>
+  <details class="small"><summary>Where do I get a key?</summary><ul>{% for pid, p in presets.items() %}<li><b>{{ p.label }}</b>: {{ p.key_help }}{% if p.default_model %} Default model: {{ p.default_model }}.{% endif %}</li>{% endfor %}</ul></details>
+  <div class="actions"><button>Save AI settings</button></div>
+</form></section>
+
+<section class="card"><h2>Import</h2>
+<form method="post" action="/import/strength" enctype="multipart/form-data" class="stack"><label>Strength log (Google Sheets &rarr; File &rarr; Download &rarr; CSV). Columns: date, exercise, reps, weight (kg/lb), RIR or RPE, optional set/sets <input type="file" name="file" accept=".csv,text/csv" required></label><button class="secondary">Import strength log</button></form>
+<form method="post" action="/import/plan" enctype="multipart/form-data" class="stack"><label>Existing plan (MyWhoosh/Sheets etc.) as CSV. Columns: date, duration, sport or title, optional time/kind <input type="file" name="file" accept=".csv,text/csv" required></label><button class="secondary">Import plan and check conflicts</button></form>
+<form method="post" action="/import/file" enctype="multipart/form-data" class="stack"><label>Single activity file (FIT/GPX/TCX) <input type="file" name="file" required></label><button class="secondary">Upload activity</button></form>
+</section>
+
+<section class="card"><h2>Profile</h2><a class="btn" href="/onboarding">Edit profile and rebuild plan</a></section>
+{% endblock %}

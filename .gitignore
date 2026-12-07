@@ -46,3 +46,7 @@ exports/
 *.sqlite
 next-env.d.ts
 *.tsbuildinfo
+
+# Local databases
+*.db
+_smoke.db

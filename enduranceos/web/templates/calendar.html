@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Week of {{ first.strftime("%d %b") }}</h1>
+<p class="muted">{% if phase %}Phase: <b>{{ phase.phase.replace("_"," ") }}</b>{% if phase.recovery %} (recovery week){% endif %}{% if phase.race_week %} &middot; race week{% endif %} &middot; target ~{{ phase.hours }} h{% endif %}</p>
+<div class="actions"><a class="btn" href="/calendar?start={{ prev }}">&larr; Previous</a><a class="btn" href="/calendar?start={{ next }}">Next &rarr;</a>
+  <form method="post" action="/plan/regenerate" class="inline"><button class="secondary">Regenerate plan</button></form></div>
+<div class="week">
+{% for d in days %}
+  <div class="card day"><h3>{{ d.strftime("%A %d") }}{% if d == today %} &middot; today{% endif %}</h3>
+  {% for w, c in items if w.local_date == d %}
+    <a class="session sport-{{ w.sport }}" href="/workout/{{ w.id }}">
+      <b>{{ c.title }}</b> &middot; {{ c.duration_s|minutes }}{% if w.start_time %} &middot; {{ w.start_time.strftime("%H:%M") }}{% endif %}
+      {% if w.key %}<span class="tag key">key</span>{% endif %}
+      {% if w.status != "scheduled" %}<span class="tag {{ 'done' if w.status == 'completed' else 'skipped' }}">{{ w.status }}</span>{% endif %}
+      {% if w.current_version > 1 %}<span class="tag">modified</span>{% endif %}
+      {% if w.source == "external_import" %}<span class="tag">imported</span>{% endif %}
+    </a>
+  {% else %}<p class="muted small">Rest / recovery</p>{% endfor %}
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

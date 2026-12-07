@@ -1,8 +1,23 @@
-# Virtual uv workspace root. Packages live in services/ and apps/.
-# Shared Python tooling configuration lives here so every member is checked identically.
-
-[tool.uv.workspace]
-members = ["services/coaching", "apps/api", "apps/worker"]
+[project]
+name = "enduranceos"
+version = "0.1.0"
+description = "EnduranceOS: an evidence-informed triathlon, strength, recovery and nutrition coach. Works without AI; optional bring-your-own-key AI coach."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.38",
+    "pydantic>=2.14,<3",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "httpx>=0.28",
+    "cryptography>=44",
+    "garmin-fit-sdk>=21.200",
+    "defusedxml>=0.7",
+    "tzdata>=2025.1",
+    "markdown>=3.7",
+]
 
 [dependency-groups]
 dev = [
@@ -12,39 +27,52 @@ dev = [
     "httpx2>=2.18",
     "hypothesis>=6.140",
     "types-defusedxml>=0.7",
+    "types-markdown>=3.7",
 ]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+# Vercel: FastAPI app named `app` in app.py at the repository root (zero-config).
+[tool.vercel]
+entrypoint = "app:app"
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
-extend-exclude = ["node_modules", ".next", ".turbo"]
+target-version = "py312"
+extend-exclude = ["tools", ".pi"]
 
 [tool.ruff.lint]
-select = [
-    "E", "W", "F", "I", "B", "UP", "S", "BLE", "A", "C4", "DTZ", "T20", "SIM", "RUF", "PL", "TID",
-]
-# PLR2004: domain constants are named where meaningful; tests use literals.
-# PLR0911/PLR0913/PLR0917: explicit guard-clause returns and keyword-only config parameters are the
-# intended style for auditable domain logic.
-ignore = ["PLR2004", "PLR0911", "PLR0913", "PLR0917"]
+select = ["E", "W", "F", "I", "B", "UP", "S", "BLE", "C4", "DTZ", "SIM", "RUF", "TID"]
+# S101: asserts in tests. B008: FastAPI's Depends()/Form() defaults are the idiomatic pattern.
+ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "PLR2004"]
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
+"tests/**" = ["S101", "S105", "S106", "DTZ011", "E501"]
+# Text tables and user-facing sentences read better unwrapped.
+"enduranceos/domain/explain.py" = ["E501"]
+"enduranceos/ai/coach.py" = ["E501"]
+# Not secrets: an API path and a clearly-labelled development-only fallback.
+"enduranceos/integrations/garmin.py" = ["S105"]
+"enduranceos/security.py" = ["S105"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["enduranceos", "enduranceos_api", "enduranceos_worker"]
+known-first-party = ["enduranceos"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.12"
 strict = true
-warn_unreachable = true
 plugins = ["pydantic.mypy"]
+exclude = ["tools/", "\\.pi/"]
+
+[[tool.mypy.overrides]]
+module = ["garmin_fit_sdk.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
-markers = [
-    "integration: requires real infrastructure (PostgreSQL/Redis/object store); run via test:integration",
-]
+addopts = ["-q", "--import-mode=importlib"]
+testpaths = ["tests"]

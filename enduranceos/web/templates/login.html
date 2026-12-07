@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>EnduranceOS</h1>
+<p class="muted">Your triathlon, strength, recovery and nutrition coach. Works without AI; add your own AI key any time.</p>
+{% if error %}<p class="alert">{{ error }}</p>{% endif %}
+<div class="row">
+  <form method="post" action="/login" class="card stack">
+    <h2>Log in</h2>
+    <label>Email <input name="email" type="email" required autocomplete="email"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <div class="actions"><button>Log in</button></div>
+  </form>
+  <form method="post" action="/register" class="card stack">
+    <h2>Create account</h2>
+    <label>Email <input name="email" type="email" required autocomplete="email"></label>
+    <label>Password (10+ characters) <input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+    {% if invite %}<label>Invite code <input name="invite" required></label>{% endif %}
+    <div class="actions"><button>Create account</button></div>
+    <p class="small muted">Your data stays in your account. This app gives training guidance, not medical advice.</p>
+  </form>
+</div>
+{% endblock %}

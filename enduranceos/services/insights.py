@@ -1,0 +1,260 @@
+"""Insights: progress analytics, weekly review, response profile, nutrition, race prep."""
+
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from enduranceos.db import Anchor, User, WellnessDay, Workout
+from enduranceos.domain import nutrition, race
+from enduranceos.domain.activity import Sport
+from enduranceos.domain.analytics import weekly_summaries
+from enduranceos.domain.anchors import run_training_paces
+from enduranceos.domain.load import daily_threshold_loads, performance_management
+from enduranceos.domain.review import PlannedItem, response_profile, weekly_review
+from enduranceos.domain.units import format_duration, format_pace_per_100m, format_pace_per_km
+from enduranceos.services import data
+from enduranceos.services.plan import current_content
+from enduranceos.services.profile import latest_profile
+
+
+@dataclass(slots=True)
+class Progress:
+    weeks: list[dict[str, Any]] = field(default_factory=list)
+    pmc: list[dict[str, Any]] = field(default_factory=list)
+    anchors: list[dict[str, str]] = field(default_factory=list)
+    paces: dict[str, str] = field(default_factory=dict)
+    efficiency: list[dict[str, Any]] = field(default_factory=list)
+    observations: list[str] = field(default_factory=list)
+    compliance: str = "-"
+
+
+def progress(s: Session, user: User, today: date) -> Progress:
+    acts = data.activities(s, user.id, days=120)
+    cur = data.anchors(s, user.id, today)
+    out = Progress()
+    for w in weekly_summaries(acts, cur.threshold())[-12:]:
+        row: dict[str, Any] = {
+            "week": w.week_start.isoformat(),
+            "total": format_duration(w.total_duration_s),
+        }
+        for sport in (Sport.SWIM, Sport.BIKE, Sport.RUN, Sport.STRENGTH):
+            sw = w.by_sport.get(sport)
+            row[sport.value] = (
+                (
+                    format_duration(sw.duration_s)
+                    + (
+                        f" / {sw.distance_m / 1000:.0f} km"
+                        if sw.distance_m and sport != Sport.STRENGTH
+                        else ""
+                    )
+                )
+                if sw
+                else "-"
+            )
+        row["load"] = round(sum(sw.threshold_load for sw in w.by_sport.values()))
+        out.weeks.append(row)
+    if acts:
+        daily = daily_threshold_loads(acts, cur.threshold())
+        for point in performance_management(daily, today - timedelta(days=89), today)[::7]:
+            out.pmc.append(
+                {
+                    "day": point.day.isoformat(),
+                    "ctl": round(point.ctl),
+                    "atl": round(point.atl),
+                    "tsb": round(point.tsb),
+                    "partial": point.incomplete or point.warming_up,
+                }
+            )
+    for a in s.scalars(
+        select(Anchor).where(Anchor.user_id == user.id).order_by(Anchor.measured_on)
+    ):
+        out.anchors.append(
+            {
+                "type": a.type,
+                "value": _fmt_anchor(a.type, a.value),
+                "date": a.measured_on.isoformat(),
+                "how": f"{a.method} ({a.provenance})",
+            }
+        )
+    if cur.vdot:
+        paces = run_training_paces(cur.vdot.value)
+        out.paces = {
+            "Easy": f"{format_pace_per_km(paces.easy[0])} - {format_pace_per_km(paces.easy[1])}",
+            "Marathon": format_pace_per_km(paces.marathon),
+            "Threshold": format_pace_per_km(paces.threshold),
+            "Interval": format_pace_per_km(paces.interval),
+            "Repetition": format_pace_per_km(paces.repetition),
+        }
+    # Easy-run efficiency: speed per heart beat (higher = fitter), only runs with HR.
+    for act in acts:
+        if act.sport == Sport.RUN and act.avg_hr_bpm and act.speed_mps and act.duration_s >= 1800:
+            out.efficiency.append(
+                {
+                    "day": act.local_date.isoformat(),
+                    "pace": format_pace_per_km(act.speed_mps),
+                    "hr": round(act.avg_hr_bpm),
+                    "m_per_beat": round(act.speed_mps * 60 / act.avg_hr_bpm, 2),
+                }
+            )
+    out.efficiency = out.efficiency[-12:]
+    out.observations = [
+        o.text + f" ({o.evidence}; confidence {o.confidence})"
+        for o in response_profile(acts, data.wellness(s, user.id).hrv_ln_rmssd, today)
+    ]
+    recent = list(
+        s.scalars(
+            select(Workout).where(
+                Workout.user_id == user.id,
+                Workout.local_date.between(today - timedelta(days=28), today - timedelta(days=1)),
+            )
+        )
+    )
+    if recent:
+        done = sum(w.status == "completed" for w in recent)
+        out.compliance = (
+            f"{done}/{len(recent)} sessions ({done / len(recent):.0%}) in the last 4 weeks"
+        )
+    return out
+
+
+def _fmt_anchor(kind: str, value: float) -> str:
+    if kind == "run_threshold_speed":
+        return format_pace_per_km(value)
+    if kind == "css":
+        return format_pace_per_100m(value)
+    if kind == "ftp":
+        return f"{value:.0f} W"
+    if kind.endswith("lthr") or kind == "max_hr":
+        return f"{value:.0f} bpm"
+    return f"{value:.1f}"
+
+
+def review_last_week(s: Session, user: User, today: date) -> dict[str, Any]:
+    start = today - timedelta(days=today.weekday() + 7)
+    planned = [
+        PlannedItem(
+            w.local_date,
+            Sport(w.sport),
+            current_content(s, w)[0].get("duration_s", 0),
+            w.status,
+            w.key,
+        )
+        for w in s.scalars(
+            select(Workout).where(
+                Workout.user_id == user.id,
+                Workout.local_date.between(start, start + timedelta(days=6)),
+            )
+        )
+    ]
+    r = weekly_review(
+        start, planned, data.activities(s, user.id, days=21), data.anchors(s, user.id).threshold()
+    )
+    return {
+        "week": start.isoformat(),
+        "planned": r.planned_sessions,
+        "completed": r.completed_sessions,
+        "compliance": f"{r.compliance_percent:.0f}%" if r.compliance_percent is not None else "-",
+        "by_sport": r.by_sport,
+        "highlights": r.highlights,
+        "concerns": r.concerns,
+        "next": r.next_focus,
+    }
+
+
+def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
+    form = latest_profile(s, user.id)
+    workouts = [
+        current_content(s, w)[0]
+        for w in s.scalars(
+            select(Workout).where(
+                Workout.user_id == user.id,
+                Workout.local_date == today,
+                Workout.status != "cancelled",
+            )
+        )
+    ]
+    minutes = sum(w.get("duration_s", 0) for w in workouts) / 60
+    hard = sum(
+        w.get("duration_s", 0) / 60
+        for w in workouts
+        if w.get("kind") in ("threshold", "vo2", "race_pace", "tempo")
+    )
+    mass = form.weight_kg if form else None
+    latest_weight = s.scalars(
+        select(WellnessDay.weight_kg)
+        .where(WellnessDay.user_id == user.id, WellnessDay.weight_kg.is_not(None))
+        .order_by(WellnessDay.day.desc())
+    ).first()
+    mass = mass or latest_weight
+    plan = nutrition.daily_plan(
+        minutes,
+        hard_minutes=hard,
+        body_mass_kg=mass,
+        conditions=frozenset(form.medical_conditions) if form else frozenset(),
+    )
+    sessions = []
+    for w in workouts:
+        f = nutrition.session_fuel(
+            w.get("duration_s", 0) / 60,
+            intensity="hard" if w.get("kind") in ("threshold", "vo2", "race_pace") else "moderate",
+            body_mass_kg=mass,
+        )
+        sessions.append(
+            {
+                "title": w.get("title", ""),
+                "before": f.before,
+                "during": f.during_text,
+                "after": f.after,
+                "hydration": f.hydration,
+            }
+        )
+    return {
+        "load": plan.load.value,
+        "carbs": plan.carbs.text(),
+        "protein": plan.protein.text(),
+        "per_meal": plan.protein_per_meal.text(),
+        "notes": list(plan.notes),
+        "referrals": list(plan.referrals),
+        "sessions": sessions,
+        "mass_known": bool(mass),
+    }
+
+
+def race_prep(s: Session, user: User, today: date) -> dict[str, Any] | None:
+    form = latest_profile(s, user.id)
+    if form is None or not race.is_triathlon_goal(form.goal_type) or not form.event_date:
+        return None
+    distance = race.GOAL_TO_DISTANCE[form.goal_type]
+    cur = data.anchors(s, user.id, today)
+    level = min(
+        (form.swim_level, form.bike_level, form.run_level),
+        key=lambda lv: ["beginner", "intermediate", "advanced"].index(lv.value),
+    )
+    pacing = race.pacing_plan(
+        distance,
+        level,
+        ftp_w=cur.ftp.value if cur.ftp else None,
+        css_mps=cur.css.value if cur.css else None,
+        vdot=cur.vdot.value if cur.vdot else None,
+    )
+    _swim_m, bike_m, run_m = race.DISTANCES_M[distance]
+    bike_h = bike_m / 1000 / 30  # rough planning assumption; refine with your race-effort speed
+    run_h = run_m / 1000 * 6 / 60
+    fuel = nutrition.race_fuel_plan(
+        bike_hours=bike_h, run_hours=run_h, body_mass_kg=form.weight_kg, practised_g_per_h=60
+    )
+    return {
+        "name": form.event_name or distance.value,
+        "date": form.event_date,
+        "days_to_go": (form.event_date - today).days,
+        "distance": distance.value,
+        "pacing": pacing,
+        "countdown": race.countdown(form.event_date, distance),
+        "checklist": race.EQUIPMENT_CHECKLIST,
+        "transitions": race.TRANSITION_TIPS,
+        "contingencies": race.CONTINGENCIES,
+        "fuel": fuel,
+    }

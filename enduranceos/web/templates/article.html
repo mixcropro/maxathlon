@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="card knowledge">
+<p class="small muted"><a href="/knowledge">Knowledge</a> / {{ a.topic }} &middot; level: {{ a.level }}</p>
+<h1>{{ a.title }}</h1><p><i>{{ a.summary }}</i></p>
+{{ html|safe }}
+{% if a.references %}<h2>References</h2><ul class="small">{% for r in a.references %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+<p class="provenance">Review status: {{ a.review }}. General education, not medical advice.</p>
+</article>
+{% endblock %}
