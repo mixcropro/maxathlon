@@ -1,0 +1,16 @@
+[project]
+name = "enduranceos-worker"
+version = "0.0.0"
+description = "EnduranceOS background worker and scheduler entry point."
+requires-python = ">=3.14"
+dependencies = ["enduranceos-coaching"]
+
+[project.scripts]
+enduranceos-worker = "enduranceos_worker.main:main"
+
+[tool.uv.sources]
+enduranceos-coaching = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"

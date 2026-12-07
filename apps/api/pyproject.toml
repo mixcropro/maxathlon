@@ -1,0 +1,18 @@
+[project]
+name = "enduranceos-api"
+version = "0.0.0"
+description = "EnduranceOS FastAPI composition root and HTTP routes."
+requires-python = ">=3.14"
+dependencies = [
+    "enduranceos-coaching",
+    "fastapi>=0.165,<0.166",
+    "pydantic>=2.14,<3",
+    "uvicorn>=0.38",
+]
+
+[tool.uv.sources]
+enduranceos-coaching = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"

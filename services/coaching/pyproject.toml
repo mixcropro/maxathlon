@@ -1,0 +1,13 @@
+[project]
+name = "enduranceos-coaching"
+version = "0.0.0"
+description = "EnduranceOS deterministic coaching core: pure domain, application use cases, and adapters."
+requires-python = ">=3.14"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "enduranceos"

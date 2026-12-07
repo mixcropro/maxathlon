@@ -1,0 +1,45 @@
+# Virtual uv workspace root. Packages live in services/ and apps/.
+# Shared Python tooling configuration lives here so every member is checked identically.
+
+[tool.uv.workspace]
+members = ["services/coaching", "apps/api", "apps/worker"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18",
+    "pytest>=8.4",
+    "ruff>=0.14",
+    "httpx2>=2.18",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["node_modules", ".next", ".turbo"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "S", "BLE", "A", "C4", "DTZ", "T20", "SIM", "RUF", "PL", "TID",
+]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "PLR2004"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+known-first-party = ["enduranceos", "enduranceos_api", "enduranceos_worker"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+markers = [
+    "integration: requires real infrastructure (PostgreSQL/Redis/object store); run via test:integration",
+]

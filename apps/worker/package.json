@@ -1,0 +1,14 @@
+{
+  "name": "@enduranceos/worker",
+  "private": true,
+  "description": "Turbo task shim for the Python worker; real config is pyproject.toml.",
+  "scripts": {
+    "lint": "uv run ruff check .",
+    "typecheck": "uv run mypy src tests",
+    "test": "uv run pytest -m \"not integration\"",
+    "build": "uv build --wheel --out-dir dist"
+  },
+  "dependencies": {
+    "@enduranceos/coaching": "workspace:*"
+  }
+}

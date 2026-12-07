@@ -44,3 +44,5 @@ exports/
 *.zip
 *.gz
 *.sqlite
+next-env.d.ts
+*.tsbuildinfo
