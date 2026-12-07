@@ -43,6 +43,23 @@ describe("workout examples (synthetic)", () => {
   });
 });
 
+describe("content workout library", () => {
+  const validate = createValidator("workout");
+  const library = JSON.parse(
+    readFileSync(new URL("content/workouts/library.json", REPOSITORY_ROOT), "utf8"),
+  ) as { workouts: Array<{ id: string }> };
+
+  it("has templates", () => {
+    expect(library.workouts.length).toBeGreaterThan(10);
+  });
+
+  it.each(library.workouts.map((w) => [w.id, w] as const))("%s validates", (_id, doc) => {
+    const ok = validate(doc);
+    expect(validate.errors ?? []).toEqual([]);
+    expect(ok).toBe(true);
+  });
+});
+
 describe("recommendation schema", () => {
   const validate = createValidator("recommendation");
 

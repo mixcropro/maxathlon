@@ -10,6 +10,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from enduranceos.domain.plan.workouts import WorkoutTemplate, parse_library
 from enduranceos.domain.strength.catalog import Catalog, parse_catalog
 from enduranceos.domain.strength.session import StrengthTemplate, parse_templates
 
@@ -40,3 +41,8 @@ def load_strength_templates() -> dict[str, StrengthTemplate]:
     return parse_templates(
         _read(content_dir() / "strength_templates" / "templates.json"), load_catalog()
     )
+
+
+@cache
+def load_workout_library() -> dict[str, WorkoutTemplate]:
+    return parse_library(_read(content_dir() / "workouts" / "library.json"))
