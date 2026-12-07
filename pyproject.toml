@@ -10,6 +10,7 @@ dev = [
     "pytest>=8.4",
     "ruff>=0.14",
     "httpx2>=2.18",
+    "hypothesis>=6.140",
 ]
 
 [tool.ruff]
@@ -21,7 +22,10 @@ extend-exclude = ["node_modules", ".next", ".turbo"]
 select = [
     "E", "W", "F", "I", "B", "UP", "S", "BLE", "A", "C4", "DTZ", "T20", "SIM", "RUF", "PL", "TID",
 ]
-ignore = ["PLR2004"]
+# PLR2004: domain constants are named where meaningful; tests use literals.
+# PLR0911/PLR0913: explicit guard-clause returns and keyword-only config parameters are the
+# intended style for auditable domain logic.
+ignore = ["PLR2004", "PLR0911", "PLR0913"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "PLR2004"]
