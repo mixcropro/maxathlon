@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Account &amp; privacy</h1>
+{% if error %}<p class="alert">{{ error }}</p>{% endif %}
+<section class="card"><h2>Signed in as {{ user.email }}</h2>
+  <p class="small muted">Account created {{ user.created_at.strftime("%d %b %Y") }}{% if user.consent_at %} &middot; consent given {{ user.consent_at.strftime("%d %b %Y") }}{% endif %}.</p>
+  <form method="post" action="/account/signout-all" class="actions"><button class="secondary">Sign out on all devices</button></form>
+</section>
+<section class="card"><h2>Change password</h2>
+  <form method="post" action="/account/password" class="stack">
+    <div class="row"><label>Current password <input name="current" type="password" required autocomplete="current-password"></label>
+    <label>New password (10+ characters) <input name="new" type="password" minlength="10" required autocomplete="new-password"></label></div>
+    <div class="actions"><button>Change password</button></div>
+  </form>
+</section>
+<section class="card"><h2>Your data</h2>
+  <p>Download everything stored about you: profile, plans, workouts and their history, activities, wellness, check-ins, strength logs, coach chats and the activity log. Passwords and API keys are never included.</p>
+  <a class="btn" href="/account/export">Download my data (JSON)</a>
+</section>
+<section class="card state-stop"><h2>Delete account</h2>
+  <p>Permanently deletes your account and <b>all</b> data, including connected Garmin/AI keys. This cannot be undone. (Also revoke the key in Garmin Connect / your AI provider if you no longer use it.)</p>
+  <form method="post" action="/account/delete" class="stack">
+    <div class="row"><label>Password <input name="password" type="password" required></label>
+    <label>Type DELETE to confirm <input name="confirm" required></label></div>
+    <div class="actions"><button class="danger">Delete my account permanently</button></div>
+  </form>
+</section>
+{% endblock %}

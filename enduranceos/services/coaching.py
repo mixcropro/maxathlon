@@ -435,3 +435,29 @@ def explain_recommendation(row: RecommendationRow) -> dict[str, Any]:
         if not row.policy.get("ok")
         else [],
     }
+
+
+def recent_results(s: Session, user: User, today: date, days: int = 3) -> list[dict[str, Any]]:
+    """Recently completed/partial sessions with the coach's execution verdict."""
+    workouts = s.scalars(
+        select(Workout)
+        .where(
+            Workout.user_id == user.id,
+            Workout.local_date.between(today - timedelta(days=days), today),
+            Workout.status.in_(["completed", "partial"]),
+        )
+        .order_by(Workout.local_date.desc())
+    )
+    results = []
+    for w in workouts:
+        content, _ = current_content(s, w)
+        execution = w.feedback.get("execution") or {}
+        results.append(
+            {
+                "workout": w,
+                "title": content.get("title", w.kind),
+                "verdict": execution.get("verdict", "done"),
+                "summary": execution.get("summary", "Marked as done."),
+            }
+        )
+    return results

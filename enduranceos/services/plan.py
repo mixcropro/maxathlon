@@ -5,22 +5,41 @@ data. Adaptive progression: if last week had several caution/stop days or low co
 the next week's volume is held instead of increased (reason PLAN_PROGRESSION_HELD).
 """
 
-from dataclasses import replace
-from datetime import date, timedelta
+from dataclasses import dataclass, replace
+from datetime import date, time, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from enduranceos.content.loader import load_catalog, load_strength_templates, load_workout_library
 from enduranceos.db import AuditEvent, CheckIn, Plan, User, Workout, WorkoutVersion
 from enduranceos.domain.activity import Sport
-from enduranceos.domain.plan.builder import PlannedWorkout, build_week
-from enduranceos.domain.plan.periodization import PlanWeek, periodize, week_start
-from enduranceos.domain.plan.validators import ValidationContext
-from enduranceos.domain.plan.workouts import STIMULUS, resolve_target
-from enduranceos.domain.schedule import Phase
+from enduranceos.domain.athlete import AthleteProfile, Level
+from enduranceos.domain.explain import describe, describe_all
+from enduranceos.domain.plan.builder import PlannedWorkout, build_week, compose_week
+from enduranceos.domain.plan.periodization import GOAL_PROFILES, PlanWeek, periodize, week_start
+from enduranceos.domain.plan.validators import ValidationContext, validate_week
+from enduranceos.domain.plan.workouts import (
+    STIMULUS,
+    fueling_note,
+    resolve_target,
+    scale,
+    select_template,
+)
+from enduranceos.domain.schedule import (
+    QUALITY_KINDS,
+    Phase,
+    PlannedSession,
+    PlanSource,
+    SessionKind,
+    StrengthDemand,
+)
+from enduranceos.domain.strength.catalog import Level as DemandLevel
+from enduranceos.domain.strength.interference import Priority
 from enduranceos.domain.strength.progression import Prescription, next_prescription
+from enduranceos.domain.strength.session import build_session
+from enduranceos.domain.strength.substitution import SubstitutionContext
 from enduranceos.services import data
 from enduranceos.services.profile import ProfileForm, latest_profile, to_athlete
 
@@ -31,11 +50,12 @@ def active_plan(s: Session, user_id: int) -> Plan | None:
     ).first()
 
 
-def create_plan(s: Session, user: User, start: date) -> Plan:
+def create_plan(s: Session, user: User, start: date, choice: str = "coach") -> Plan:
+    """Create the active plan. ``choice``: a PLAN_CHOICES key, or "own" (you add sessions)."""
     form = latest_profile(s, user.id)
     if form is None:
         raise ValueError("Complete your profile first.")
-    athlete = to_athlete(user.id, form)
+    athlete = athlete_for_choice(user.id, form, choice)
     periodization = periodize(athlete, start)
     for old in s.scalars(select(Plan).where(Plan.user_id == user.id, Plan.active.is_(True))):
         old.active = False
@@ -48,6 +68,7 @@ def create_plan(s: Session, user: User, start: date) -> Plan:
             Workout.status == "scheduled",
         )
     ):
+        s.execute(delete(WorkoutVersion).where(WorkoutVersion.workout_id == w.id))
         s.delete(w)
     plan = Plan(
         user_id=user.id,
@@ -55,6 +76,7 @@ def create_plan(s: Session, user: User, start: date) -> Plan:
             "type": form.goal_type.value,
             "event_date": form.event_date.isoformat() if form.event_date else None,
             "event_name": form.event_name,
+            "choice": choice,
         },
         weeks=[
             {
@@ -126,10 +148,12 @@ def _held_target(s: Session, user: User, week: PlanWeek) -> tuple[PlanWeek, list
 
 
 def ensure_weeks(s: Session, user: User, plan: Plan, today: date, ahead: int = 2) -> None:
+    """Generate the coming weeks just in time, so each week uses your latest data."""
     form = latest_profile(s, user.id)
-    if form is None:
+    choice = plan.goal.get("choice", "coach")
+    if form is None or choice == "own":
         return
-    athlete = to_athlete(user.id, form)
+    athlete = athlete_for_choice(user.id, form, choice)
     weeks = [_plan_week(w) for w in plan.weeks]
     current = week_start(today)
     history = data.activities(s, user.id, days=45)
@@ -344,3 +368,248 @@ def set_status(
 
 def form_for(s: Session, user_id: int) -> ProfileForm | None:
     return latest_profile(s, user_id)
+
+
+# ------------------------------------------------------------------ plan choices
+
+
+@dataclass(frozen=True, slots=True)
+class PlanChoice:
+    key: str
+    title: str
+    description: str
+
+
+PLAN_CHOICES = (
+    PlanChoice(
+        "coach",
+        "Coach's recommendation",
+        "Balanced for your goal, experience, time and strength preference.",
+    ),
+    PlanChoice(
+        "endurance", "Endurance focus", "One fewer gym session; more time for swim, bike and run."
+    ),
+    PlanChoice(
+        "strength",
+        "Strength focus (hybrid)",
+        "One more gym session and strength gets priority when sessions compete.",
+    ),
+    PlanChoice(
+        "time_crunched",
+        "Time-crunched",
+        "Uses about 75% of your available time: fewer, more focused sessions.",
+    ),
+)
+
+
+def athlete_for_choice(user_id: int, form: ProfileForm, choice: str) -> AthleteProfile:
+    athlete = to_athlete(user_id, form)
+    if choice == "endurance":
+        return replace(
+            athlete,
+            strength_sessions_per_week=max(1, athlete.strength_sessions_per_week - 1),
+            priority=Priority.ENDURANCE_FIRST,
+        )
+    if choice == "strength":
+        return replace(
+            athlete,
+            strength_sessions_per_week=min(3, athlete.strength_sessions_per_week + 1),
+            priority=Priority.STRENGTH_FIRST,
+        )
+    if choice == "time_crunched":
+        # Cap available time at ~70% of what this goal would typically build to.
+        typical_peak = GOAL_PROFILES[form.goal_type].peak_hours[athlete.overall_level]
+        factor = min(0.75, 0.7 * typical_peak / max(athlete.available_hours, 1.0))
+        days = tuple(
+            replace(
+                d,
+                windows=tuple(
+                    replace(w, minutes=max(20, int(w.minutes * factor))) for w in d.windows
+                ),
+            )
+            for d in athlete.availability
+        )
+        return replace(athlete, availability=days)
+    return athlete
+
+
+@dataclass(frozen=True, slots=True)
+class ChoicePreview:
+    choice: PlanChoice
+    weeks: int
+    start_hours: float
+    peak_hours: float
+    sessions: list[str]  # first-week sessions, e.g. "Tue: bike threshold 55 min"
+    notes: list[str]
+    strength_by_phase: str  # e.g. "base 3 · build 3 · race-specific 2 · taper 1"
+    priority: str
+
+
+def plan_previews(s: Session, user: User, start: date) -> list[ChoicePreview]:
+    form = latest_profile(s, user.id)
+    if form is None:
+        return []
+    previews = []
+    for choice in PLAN_CHOICES:
+        athlete = athlete_for_choice(user.id, form, choice.key)
+        p = periodize(athlete, start)
+        first = build_week(
+            athlete, p.weeks[0], load_workout_library(), load_catalog(), load_strength_templates()
+        )
+        sessions = [
+            f"{w.session.local_date:%a}: {w.session.sport.value} {w.session.kind.value} "
+            f"{round(w.session.duration_s / 60)} min"
+            for w in first.workouts
+        ]
+        by_phase: dict[str, int] = {}
+        for week in p.weeks:
+            if not week.recovery_week and week.phase.value not in by_phase:
+                specs, _ = compose_week(athlete, week)
+                by_phase[week.phase.value] = sum(1 for x in specs if x.sport == Sport.STRENGTH)
+        strength_text = " · ".join(f"{k.replace('_', ' ')} {v}" for k, v in by_phase.items())
+        previews.append(
+            ChoicePreview(
+                choice,
+                len(p.weeks),
+                p.start_hours,
+                p.peak_hours,
+                sessions,
+                describe_all(p.feasibility_codes),
+                strength_text,
+                athlete.priority.value.replace("_", " "),
+            )
+        )
+    return previews
+
+
+# ------------------------------------------------- athlete edits (checked by the coach)
+
+
+def week_check(s: Session, user: User, day: date) -> list[str]:
+    """Run the coach's week rules on the calendar as it is now; returns readable warnings."""
+    form = latest_profile(s, user.id)
+    if form is None:
+        return []
+    start = week_start(day)
+    sessions = []
+    for w in calendar(s, user.id, start):
+        if w.status == "cancelled":
+            continue
+        c, _ = current_content(s, w)
+        demand = None
+        if w.sport == "strength":
+            demand = StrengthDemand(
+                DemandLevel(c.get("lower_demand", "moderate")), DemandLevel.MODERATE
+            )
+        sessions.append(
+            PlannedSession(
+                str(w.id),
+                Sport(w.sport),
+                SessionKind(w.kind),
+                w.local_date,
+                max(60.0, float(c.get("duration_s", 3600))),
+                w.start_time,
+                w.key,
+                demand,
+            )
+        )
+    ctx = ValidationContext(
+        recent_activities=data.activities(s, user.id, days=45),
+        race_dates=[form.event_date] if form.event_date else [],
+    )
+    violations = validate_week(sessions, to_athlete(user.id, form), ctx)
+    return list(
+        dict.fromkeys(
+            f"{'Problem' if v.severity.value == 'hard' else 'Note'}: {describe(v.code)}"
+            for v in violations
+        )
+    )
+
+
+def add_workout(
+    s: Session,
+    user: User,
+    day: date,
+    sport: Sport,
+    kind: SessionKind,
+    minutes: int,
+    *,
+    start_time: time | None = None,
+    title: str = "",
+) -> tuple[Workout, list[str]]:
+    """You add a session. The coach builds its structure from the library and checks the week."""
+    form = latest_profile(s, user.id)
+    level = to_athlete(user.id, form).level(sport) if form else Level.BEGINNER
+    session = PlannedSession(
+        "new",
+        sport,
+        kind,
+        day,
+        minutes * 60,
+        start_time,
+        key=kind in QUALITY_KINDS,
+        source=PlanSource.MANUAL,
+        title=title,
+    )
+    if sport == Sport.STRENGTH:
+        athlete = to_athlete(user.id, form) if form else None
+        template_key = "novice_full_body_a"
+        if athlete and athlete.strength_experience.value in ("intermediate", "advanced"):
+            template_key = "hybrid_full_body_c_moderate"
+        built = build_session(
+            load_strength_templates()[template_key],
+            load_catalog(),
+            SubstitutionContext(equipment=athlete.equipment if athlete else frozenset()),
+        )
+        session = replace(session, strength=built.demand, title=title or "Strength")
+        pw = PlannedWorkout(session, strength=built)
+    else:
+        tpl = select_template(load_workout_library(), sport, kind, level, minutes * 60)
+        scaled = scale(tpl, minutes * 60) if tpl else None
+        if scaled:
+            session = replace(
+                session, duration_s=scaled.duration_s, title=title or scaled.template.title
+            )
+        pw = PlannedWorkout(
+            session,
+            workout=scaled,
+            fueling=fueling_note(tpl.fueling, minutes * 60).text if tpl else None,
+        )
+    plan = active_plan(s, user.id)
+    w = _persist(s, user.id, plan.id if plan else None, pw, ["ATHLETE_ADDED_SESSION"])
+    w.source = "manual"
+    s.add(AuditEvent(user_id=user.id, action="workout.added", subject=f"workout:{w.id}"))
+    s.flush()
+    return w, week_check(s, user, day)
+
+
+def move_workout(s: Session, user: User, w: Workout, new_day: date) -> list[str]:
+    """You move a session (your decision); the coach re-checks the week and tells you."""
+    content, _ = current_content(s, w)
+    old_day = w.local_date
+    w.local_date = new_day
+    w.current_version += 1
+    s.add(
+        WorkoutVersion(
+            workout_id=w.id,
+            version=w.current_version,
+            content=content,
+            reason_codes=["ATHLETE_MOVED_SESSION"],
+            created_by="athlete",
+        )
+    )
+    s.add(
+        AuditEvent(
+            user_id=user.id,
+            action="workout.moved",
+            subject=f"workout:{w.id}",
+            details={"from": old_day.isoformat(), "to": new_day.isoformat()},
+        )
+    )
+    s.flush()
+    return week_check(s, user, new_day)
+
+
+def remove_workout(s: Session, user: User, w: Workout) -> None:
+    w.status = "cancelled"
+    s.add(AuditEvent(user_id=user.id, action="workout.removed", subject=f"workout:{w.id}"))

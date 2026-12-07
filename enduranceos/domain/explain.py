@@ -109,6 +109,16 @@ REASON_TEXT: dict[str, str] = {
     "PLAN_PROGRESSION_HELD": "Last week was tough (fatigue, pain or missed sessions), so this week doesn't increase volume.",
     "RUN_SINGLE_SESSION_SPIKE": "This run is much longer than your longest run in the last 30 days.",
     "RUN_KEY_SESSIONS_ADJACENT": "Two hard or long runs on consecutive days increase injury risk.",
+    # execution (planned vs done)
+    "EXEC_ON_TARGET": "Completed as planned.",
+    "EXEC_PARTIAL": "Completed only partially (less than ~70% of the planned time).",
+    "EXEC_HARDER_THAN_PLANNED": "Done harder than planned; easy days done hard cost recovery for key sessions.",
+    "EXEC_EASIER_THAN_PLANNED": "Done easier than planned; the intended training stimulus may be missing.",
+    "EXEC_LONGER_THAN_PLANNED": "Done clearly longer than planned.",
+    "EXEC_SHORTER_THAN_PLANNED": "Done somewhat shorter than planned.",
+    "EXEC_DURATION_ONLY": "Intensity couldn't be checked; add FTP, threshold pace, CSS or threshold HR.",
+    "ATHLETE_ADDED_SESSION": "You added this session.",
+    "ATHLETE_MOVED_SESSION": "You moved this session.",
     "CONTENT_UNREVIEWED_DRAFT": "This workout template has not yet been reviewed by a qualified coach.",
 }
 

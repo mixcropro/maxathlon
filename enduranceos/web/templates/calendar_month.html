@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ first.strftime("%B %Y") }}</h1>
+<div class="actions">
+  <a class="btn" href="/calendar?view=month&start={{ prev }}">&larr;</a>
+  <a class="btn" href="/calendar?view=month">Today</a>
+  <a class="btn" href="/calendar?view=month&start={{ next }}">&rarr;</a>
+  <a class="btn secondary-btn" href="/calendar?view=week&start={{ today }}">Week view</a>
+  <a class="btn secondary-btn" href="/plan/choose">Plan options</a>
+</div>
+{% if not has_plan %}<p class="card">No plan yet. <a href="/plan/choose">Choose or build one</a>.</p>{% endif %}
+<p class="small muted legend">✅ done as planned &middot; 🔺 harder &middot; 🔻 easier/shorter &middot; ◐ partial &middot; ⭕ planned &middot; ✖ skipped &middot; ➕ extra activity &middot; ⭐ key session</p>
+<div class="month">
+  {% for name in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}<div class="mhead">{{ name }}</div>{% endfor %}
+  {% for week in weeks %}{% for d in week %}
+  <a class="mday {% if d.day.month != first.month %}other{% endif %} {% if d.day == today %}now{% endif %} {% if d.has_hard %}hard{% endif %}" href="/day/{{ d.day }}">
+    <div class="mnum">{{ d.day.day }}{% if d.readiness %} {{ d.readiness[0] }}{% endif %}</div>
+    {% if d.day.weekday() == 0 and d.phase %}<div class="phase">{{ d.phase.replace("_", " ") }} · {{ d.week_hours }} h</div>{% endif %}
+    {% for p in d.planned %}{% set ex = p.execution %}
+      <div class="chip sport-{{ p.workout.sport }} {% if p.workout.status == 'cancelled' %}gone{% endif %}">
+        {{ p.icon }}
+        {%- if p.workout.status == "completed" -%}{{ {"harder": "🔺", "easier": "🔻", "shorter": "🔻"}.get(ex.verdict if ex else "", "✅") }}
+        {%- elif p.workout.status == "partial" -%}◐
+        {%- elif p.workout.status in ["skipped", "cancelled"] -%}✖
+        {%- else -%}⭕{%- endif -%}
+        <span class="cmin">{{ p.content.duration_s|minutes }}</span>{% if p.workout.key %}⭐{% endif %}
+      </div>
+    {% endfor %}
+    {% for a in d.unplanned %}<div class="chip extra">➕ {{ a.sport }} {{ (a.duration_s / 60)|round|int }}′</div>{% endfor %}
+  </a>
+  {% endfor %}{% endfor %}
+</div>
+<p class="small muted">Tap a day for details: sessions, what Garmin recorded, readiness and nutrition. Sessions are detailed two weeks ahead so they adapt to how you respond; further weeks show the plan outline (phase and target hours).</p>
+{% endblock %}

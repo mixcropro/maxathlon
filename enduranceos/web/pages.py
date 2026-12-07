@@ -1,6 +1,6 @@
 """Page routes. Thin: read the form, call a service, render a template."""
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 import markdown
@@ -14,6 +14,7 @@ from enduranceos.ai import coach
 from enduranceos.ai.providers import PRESETS, AIError, check_custom_url
 from enduranceos.content.loader import load_catalog, load_knowledge
 from enduranceos.db import (
+    Activity,
     AuditEvent,
     ChatMessage,
     RecommendationRow,
@@ -27,8 +28,7 @@ from enduranceos.domain.explain import describe_all
 from enduranceos.domain.knowledge import search
 from enduranceos.domain.readiness import PainQuality, Symptom
 from enduranceos.domain.strength.interference import Priority
-from enduranceos.integrations.spreadsheet import import_plan_csv
-from enduranceos.services import coaching, insights, plan, sync
+from enduranceos.services import coaching, insights, matching, plan, sync
 from enduranceos.services.profile import (
     WEEKDAYS,
     DayForm,
@@ -74,9 +74,11 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
         if sync.sync_due(user, minutes=30):  # sync on open, in addition to the scheduled sync
             sync.sync_user(s, user)
         p = plan.active_plan(s, user.id)
-        if p:
-            plan.ensure_weeks(s, user, p, today)
+        if p is None:
+            return RedirectResponse("/plan/choose", status_code=303)
+        plan.ensure_weeks(s, user, p, today)
         view = coaching.today_view(s, user, today)
+        recent = coaching.recent_results(s, user, today)
         pending = [(r, coaching.explain_recommendation(r)) for r in view.pending]
         return page(
             request,
@@ -85,6 +87,7 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
             v=view,
             has_plan=p is not None,
             pending=pending,
+            recent=recent,
             msg=msg,
         )
 
@@ -206,38 +209,10 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
         save_profile(s, user, form)
-        plan.create_plan(s, user, sync.now_local_date(user))
-    return back("/", "Profile saved and your plan was generated.")
+    return back("/plan/choose", "Profile saved. Now choose how you want to plan.")
 
 
 # ------------------------------------------------------------------ calendar & workouts
-
-
-@router.get("/calendar")
-def calendar_page(request: Request, user_id: UserId, start: str = "") -> Response:
-    with db.session() as s:
-        user = load_user(s, user_id)
-        today = sync.now_local_date(user)
-        first = date.fromisoformat(start) if start else today - timedelta(days=today.weekday())
-        p = plan.active_plan(s, user.id)
-        if p:
-            plan.ensure_weeks(s, user, p, first)
-        items = [(w, plan.current_content(s, w)[0]) for w in plan.calendar(s, user.id, first)]
-        days = [first + timedelta(days=i) for i in range(7)]
-        phase = next(
-            (wk for wk in (p.weeks if p else []) if wk["start"] == first.isoformat()), None
-        )
-        return page(
-            request,
-            "calendar.html",
-            user,
-            items=items,
-            days=days,
-            first=first,
-            phase=phase,
-            prev=(first - timedelta(days=7)).isoformat(),
-            next=(first + timedelta(days=7)).isoformat(),
-        )
 
 
 @router.get("/workout/{workout_id}")
@@ -266,6 +241,12 @@ def workout_page(request: Request, user_id: UserId, workout_id: int, msg: str = 
             .limit(3)
         )
         suggestions = [(r, coaching.explain_recommendation(r)) for r in recs]
+        linked = (
+            s.get(Activity, w.feedback["activity_id"]) if w.feedback.get("activity_id") else None
+        )
+        candidates = [
+            a for a in matching.activities_on(s, user.id, w.local_date) if a.workout_id is None
+        ]
         return page(
             request,
             "workout.html",
@@ -280,6 +261,9 @@ def workout_page(request: Request, user_id: UserId, workout_id: int, msg: str = 
             versions=versions,
             triggers=list(Trigger),
             suggestions=suggestions,
+            linked=linked,
+            candidates=candidates,
+            execution=w.feedback.get("execution"),
             msg=msg,
         )
 
@@ -655,43 +639,3 @@ async def import_strength(user_id: UserId, file: UploadFile = File(...)) -> Resp
         user = load_user(s, user_id)
         msg = sync.import_strength_sheet(s, user, text)
     return back("/settings", msg)
-
-
-@router.post("/import/plan")
-async def import_plan(user_id: UserId, file: UploadFile = File(...)) -> Response:
-    """Add an external plan (e.g. MyWhoosh FTP plan, spreadsheet) to the calendar and check it."""
-    from enduranceos.domain.plan.arbitrate import arbitrate_week
-    from enduranceos.domain.plan.builder import PlannedWorkout
-
-    text = (await file.read(MAX_UPLOAD)).decode("utf-8", errors="replace")
-    result = import_plan_csv(text)
-    with db.session() as s:
-        user = load_user(s, user_id)
-        form = latest_profile(s, user.id)
-        for sess in result.sessions:
-            plan._persist(s, user.id, None, PlannedWorkout(sess), ["IMPORTED_EXTERNAL_PLAN"])
-        msg = f"Imported {len(result.sessions)} sessions."
-        if form and result.sessions:
-            from enduranceos.services.profile import to_athlete
-
-            check = arbitrate_week(result.sessions, to_athlete(user.id, form))
-            if check.violations:
-                msg += (
-                    " Conflicts found: "
-                    + "; ".join(sorted({v.code for v in check.violations}))[:300]
-                )
-                msg += (
-                    f". {len(check.proposals)} move suggestion(s) available in the AI/guided coach."
-                )
-        if result.errors:
-            first = result.errors[0]
-            msg += f" {len(result.errors)} rows skipped (e.g. line {first.line}: {first.message})."
-    return back("/settings", msg)
-
-
-@router.post("/plan/regenerate")
-def plan_regenerate(user_id: UserId) -> Response:
-    with db.session() as s:
-        user = load_user(s, user_id)
-        plan.create_plan(s, user, sync.now_local_date(user))
-    return back("/calendar", "Plan regenerated from your latest profile and data.")

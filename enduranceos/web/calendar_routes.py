@@ -1,0 +1,220 @@
+"""Calendar, day view, plan choice, and your own edits (add / move / remove / re-link)."""
+
+from datetime import date, time, timedelta
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import Response
+
+from enduranceos import db
+from enduranceos.db import Activity
+from enduranceos.domain.activity import Sport
+from enduranceos.domain.schedule import SessionKind
+from enduranceos.services import calendar, coaching, matching, plan, sync
+from enduranceos.web.app import UserId
+from enduranceos.web.pages import back, load_user, page
+
+router = APIRouter()
+
+ADDABLE_KINDS = {
+    "swim": ["technique", "endurance", "threshold", "race_pace"],
+    "bike": ["recovery", "endurance", "long", "tempo", "threshold", "vo2", "race_pace"],
+    "run": ["recovery", "easy", "endurance", "long", "tempo", "threshold", "vo2", "brick"],
+    "strength": ["strength"],
+}
+
+
+# ------------------------------------------------------------------ plan choice
+
+
+@router.get("/plan/choose")
+def choose_page(request: Request, user_id: UserId, msg: str = "") -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        previews = plan.plan_previews(s, user, sync.now_local_date(user))
+        current = plan.active_plan(s, user.id)
+        return page(
+            request,
+            "plan_choose.html",
+            user,
+            previews=previews,
+            msg=msg,
+            current=current.goal.get("choice") if current else None,
+        )
+
+
+@router.post("/plan/choose")
+def choose(user_id: UserId, choice: str = Form(...)) -> Response:
+    valid = {c.key for c in plan.PLAN_CHOICES} | {"own"}
+    if choice not in valid:
+        return back("/plan/choose", "Unknown choice.")
+    with db.session() as s:
+        user = load_user(s, user_id)
+        plan.create_plan(s, user, sync.now_local_date(user), choice)
+    if choice == "own":
+        return back(
+            "/calendar?view=week",
+            "Your plan is empty: add sessions with 'Add session'. "
+            "The coach checks every week for you.",
+        )
+    return back("/calendar?view=week", "Plan created. Add, move or remove sessions any time.")
+
+
+# ------------------------------------------------------------------ calendar
+
+
+@router.get("/calendar")
+def calendar_page(
+    request: Request, user_id: UserId, view: str = "month", start: str = "", msg: str = ""
+) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        today = sync.now_local_date(user)
+        anchor = date.fromisoformat(start) if start else today
+        p = plan.active_plan(s, user.id)
+        if p:
+            plan.ensure_weeks(s, user, p, max(today, anchor - timedelta(days=anchor.weekday())))
+        if view == "week":
+            first = anchor - timedelta(days=anchor.weekday())
+            days, warnings = calendar.week_view(s, user, first)
+            return page(
+                request,
+                "calendar_week.html",
+                user,
+                days=days,
+                warnings=warnings,
+                first=first,
+                prev=(first - timedelta(days=7)).isoformat(),
+                next=(first + timedelta(days=7)).isoformat(),
+                has_plan=p is not None,
+                msg=msg,
+            )
+        first, weeks = calendar.month_view(s, user, anchor)
+        prev_month = (first - timedelta(days=1)).replace(day=1)
+        next_month = (first + timedelta(days=32)).replace(day=1)
+        return page(
+            request,
+            "calendar_month.html",
+            user,
+            first=first,
+            weeks=weeks,
+            prev=prev_month.isoformat(),
+            next=next_month.isoformat(),
+            has_plan=p is not None,
+            msg=msg,
+        )
+
+
+@router.get("/day/{day}")
+def day_page(request: Request, user_id: UserId, day: str, msg: str = "") -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        the_day = date.fromisoformat(day)
+        d, food, checkin = calendar.day_view(s, user, the_day)
+        readiness = None
+        if the_day == sync.now_local_date(user):
+            readiness = coaching.today_view(s, user, the_day)
+        return page(
+            request,
+            "day.html",
+            user,
+            d=d,
+            food=food,
+            checkin=checkin,
+            readiness=readiness,
+            kinds=ADDABLE_KINDS,
+            msg=msg,
+            prev=(the_day - timedelta(days=1)).isoformat(),
+            next=(the_day + timedelta(days=1)).isoformat(),
+        )
+
+
+# ------------------------------------------------------------------ your edits
+
+
+@router.post("/workout/add")
+def add(
+    user_id: UserId,
+    day: str = Form(...),
+    sport: str = Form(...),
+    kind: str = Form(...),
+    minutes: int = Form(...),
+    start_time: str = Form(""),
+    title: str = Form(""),
+) -> Response:
+    if sport not in ADDABLE_KINDS or kind not in ADDABLE_KINDS[sport] or not 10 <= minutes <= 480:
+        return back(f"/day/{day}", "Choose a sport, type and 10-480 minutes.")
+    with db.session() as s:
+        user = load_user(s, user_id)
+        when = time.fromisoformat(start_time) if start_time else None
+        _workout, warnings = plan.add_workout(
+            s,
+            user,
+            date.fromisoformat(day),
+            Sport(sport),
+            SessionKind(kind),
+            minutes,
+            start_time=when,
+            title=title.strip()[:80],
+        )
+        msg = "Session added." + (
+            " Coach check: " + " ".join(warnings) if warnings else " The week looks good."
+        )
+        return back(f"/day/{day}", msg)
+
+
+@router.post("/workout/{workout_id}/move")
+def move(user_id: UserId, workout_id: int, new_day: str = Form(...)) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        w = plan.get_workout(s, user.id, workout_id)
+        if w is None:
+            return back("/calendar", "Workout not found.")
+        warnings = plan.move_workout(s, user, w, date.fromisoformat(new_day))
+        msg = "Moved." + (
+            " Coach check: " + " ".join(warnings) if warnings else " The week looks good."
+        )
+        return back(f"/day/{new_day}", msg)
+
+
+@router.post("/workout/{workout_id}/remove")
+def remove(user_id: UserId, workout_id: int) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        w = plan.get_workout(s, user.id, workout_id)
+        if w is None:
+            return back("/calendar", "Workout not found.")
+        plan.remove_workout(s, user, w)
+        return back(f"/day/{w.local_date.isoformat()}", "Session removed (kept in history).")
+
+
+@router.post("/workout/{workout_id}/unlink")
+def unlink(user_id: UserId, workout_id: int) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        w = plan.get_workout(s, user.id, workout_id)
+        if w is not None:
+            matching.unlink(s, user.id, w)
+    return back(f"/workout/{workout_id}", "Activity unlinked; the session is open again.")
+
+
+@router.post("/activity/{activity_id}/link")
+def link(user_id: UserId, activity_id: int, workout_id: int = Form(...)) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        act = s.get(Activity, activity_id)
+        w = plan.get_workout(s, user.id, workout_id)
+        if act is None or act.user_id != user.id or w is None:
+            return back("/calendar", "Not found.")
+        if w.feedback.get("activity_id"):
+            matching.unlink(s, user.id, w)
+        result = matching.link(s, user.id, act, w)
+        return back(f"/workout/{w.id}", f"Linked. {result['summary']}")
+
+
+@router.post("/sync/now")
+def sync_now(user_id: UserId, to: str = Form("/")) -> Response:
+    with db.session() as s:
+        user = load_user(s, user_id)
+        result = sync.sync_user(s, user)
+    target = to if to.startswith("/") and not to.startswith("//") else "/"
+    return back(target, f"Synced: {result.text()}")

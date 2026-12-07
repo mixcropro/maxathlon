@@ -16,6 +16,23 @@
 </section>
 {% endfor %}
 
+{% if execution or linked %}
+<section class="card verdict-{{ execution.verdict if execution else 'on_target' }}">
+  <h2>What you did</h2>
+  {% if execution %}<p><b>{{ execution.summary }}</b></p>
+  <ul class="small">{% for c in execution.codes %}<li>{{ c|reason }}</li>{% endfor %}</ul>{% endif %}
+  {% if linked %}<p class="small muted">From {{ linked.source }}: {{ (linked.duration_s / 60)|round|int }} min{% if linked.distance_m %}, {{ (linked.distance_m / 1000)|round(1) }} km{% endif %}{% if linked.avg_hr_bpm %}, avg HR {{ linked.avg_hr_bpm|round|int }}{% endif %}{% if linked.normalized_power_w %}, NP {{ linked.normalized_power_w|round|int }} W{% elif linked.avg_power_w %}, avg {{ linked.avg_power_w|round|int }} W{% endif %}</p>
+  <form method="post" action="/workout/{{ w.id }}/unlink"><button class="link">Not this session? Unlink</button></form>{% endif %}
+</section>
+{% elif candidates %}
+<section class="card"><h2>Recorded activities this day</h2>
+  {% for a in candidates %}<form method="post" action="/activity/{{ a.id }}/link" class="actions">
+    <input type="hidden" name="workout_id" value="{{ w.id }}">
+    <span class="small">{{ a.sport }} &middot; {{ (a.duration_s / 60)|round|int }} min ({{ a.source }})</span>
+    <button class="secondary">This was this session</button></form>{% endfor %}
+</section>
+{% endif %}
+
 <section class="card">
   <h2>Purpose</h2><p>{{ c.stimulus or "Session as planned." }}</p>
   {% if why %}<details><summary>Why this session looks like this</summary><ul class="small">{% for r in why %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endif %}
@@ -65,6 +82,12 @@
   <label>Notes <input name="notes"></label></div>
   <div class="actions"><button name="status" value="completed">Mark completed</button><button name="status" value="skipped" class="secondary">Skipped</button></div>
 </form></section>
+
+<section class="card"><h2>Change the plan yourself</h2>
+<form method="post" action="/workout/{{ w.id }}/move" class="actions">
+  <label>Move to <input type="date" name="new_day" value="{{ w.local_date }}" required></label><button class="secondary">Move</button></form>
+<form method="post" action="/workout/{{ w.id }}/remove" class="actions"><button class="secondary">Remove this session</button></form>
+<p class="small muted">The coach re-checks your week after any change and tells you if something clashes.</p></section>
 
 {% if versions|length > 1 %}
 <section class="card"><h2>History</h2><ul class="small">{% for v in versions %}<li>v{{ v.version }} &middot; {{ v.created_by }} &middot; {{ v.content.title }} &middot; {{ v.content.duration_s|minutes }}{% if v.reason_codes %} &middot; {{ v.reason_codes|map("reason")|join(" ") }}{% endif %}</li>{% endfor %}</ul></section>

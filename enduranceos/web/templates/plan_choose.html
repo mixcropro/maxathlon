@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>How do you want to plan?</h1>
+<p class="muted">The coach has read your profile. Pick a plan it builds for you, or build your own. You can always add, move or remove sessions, and the coach checks every week either way. Recovery, strength and nutrition are planned together with your swim, bike and run.</p>
+{% if current %}<p class="small">Current plan: <b>{{ current }}</b>. Choosing again rebuilds future sessions (completed sessions and ones you added are kept).</p>{% endif %}
+{% for p in previews %}
+<section class="card {{ 'state-green' if p.choice.key == 'coach' else '' }}">
+  <h2>{{ p.choice.title }}{% if p.choice.key == "coach" %} <span class="tag key">recommended</span>{% endif %}</h2>
+  <p>{{ p.choice.description }}</p>
+  <p class="small">{{ p.weeks }} weeks &middot; starts at ~{{ p.start_hours|round(1) }} h/week &middot; builds to ~{{ p.peak_hours|round(1) }} h/week</p>
+  <p class="small">Strength sessions per week by phase: {{ p.strength_by_phase }} &middot; when sessions compete: {{ p.priority }}</p>
+  <details><summary>First week</summary><ul class="small">{% for x in p.sessions %}<li>{{ x }}</li>{% endfor %}</ul></details>
+  {% for n in p.notes %}<p class="small muted">{{ n }}</p>{% endfor %}
+  <form method="post" action="/plan/choose"><button name="choice" value="{{ p.choice.key }}">Use this plan</button></form>
+</section>
+{% endfor %}
+<section class="card">
+  <h2>Build my own</h2>
+  <p>Start with an empty calendar and add your own sessions. The coach still structures each session (warm-up, main set, targets), checks the week for overload and strength/run clashes, tracks what you complete from Garmin, and gives readiness and nutrition guidance.</p>
+  <form method="post" action="/plan/choose"><button name="choice" value="own" class="secondary">Build my own plan</button></form>
+</section>
+{% endblock %}

@@ -52,21 +52,29 @@ def _sign(message: str) -> str:
     return hmac.new(app_secret(), message.encode(), hashlib.sha256).hexdigest()
 
 
-def make_session(user_id: int) -> str:
+def make_session(user_id: int, epoch: int = 0) -> str:
+    """Cookie value "user.epoch.expiry.signature". A new epoch invalidates older cookies."""
     expires = int(time.time()) + SESSION_DAYS * 86400
-    message = f"{user_id}.{expires}"
+    message = f"{user_id}.{epoch}.{expires}"
     return f"{message}.{_sign(message)}"
 
 
-def read_session(value: str | None) -> int | None:
-    if not value or value.count(".") != 2:
+def read_session(value: str | None) -> tuple[int, int] | None:
+    """Returns (user_id, epoch) for a valid, unexpired, correctly signed cookie."""
+    if not value or value.count(".") != 3:
         return None
-    user_id, expires, signature = value.split(".")
-    if not hmac.compare_digest(_sign(f"{user_id}.{expires}"), signature):
+    user_id, epoch, expires, signature = value.split(".")
+    if not hmac.compare_digest(_sign(f"{user_id}.{epoch}.{expires}"), signature):
         return None
-    if not expires.isdigit() or int(expires) < time.time():
+    if not (user_id.isdigit() and epoch.isdigit() and expires.isdigit()):
         return None
-    return int(user_id) if user_id.isdigit() else None
+    if int(expires) < time.time():
+        return None
+    return int(user_id), int(epoch)
+
+
+def email_hash(email: str) -> str:
+    return hmac.new(app_secret(), email.strip().lower().encode(), hashlib.sha256).hexdigest()
 
 
 # ------------------------------------------------------------------ secret encryption

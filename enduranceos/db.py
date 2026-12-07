@@ -26,6 +26,7 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
     create_engine,
+    event,
 )
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -65,6 +66,20 @@ class User(Base):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_sync_status: Mapped[str] = mapped_column(String(255), default="")
     auto_apply_reductions: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Security: bumping the epoch signs out every existing session (password change etc.).
+    session_epoch: Mapped[int] = mapped_column(Integer, default=0)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LoginAttempt(Base):
+    """Failed/successful logins, used to lock out password guessing. No passwords stored."""
+
+    __tablename__ = "login_attempts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email_hash: Mapped[str] = mapped_column(String(64), index=True)
+    ip: Mapped[str] = mapped_column(String(64), index=True)
+    ok: Mapped[bool] = mapped_column(Boolean)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class Profile(Base):
@@ -268,6 +283,9 @@ def engine() -> Engine:
             if url in ("sqlite://", "sqlite:///:memory:"):
                 kwargs["poolclass"] = StaticPool  # one shared in-memory database
         _engine = create_engine(url, **kwargs)
+        if url.startswith("sqlite"):
+            # Enforce foreign keys (ON DELETE CASCADE) like PostgreSQL does.
+            event.listen(_engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
         Base.metadata.create_all(_engine)
         _factory = sessionmaker(_engine, expire_on_commit=False)
     return _engine

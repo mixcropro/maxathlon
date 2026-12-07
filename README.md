@@ -19,7 +19,9 @@ OpenAI-compatible endpoint), or choose "No AI".
 | Area | What you get |
 |---|---|
 | **Today** | Readiness (🟢 good / 🟡 easier / 🔴 stop / ⚪ unknown) from your own HRV, resting HR, sleep and a 15-second check-in, with reasons; today's sessions and a coach note |
-| **Plan** | Periodised plan (base → build → race-specific → taper) from *your current* training, time windows, pool/gym access and equipment; recovery weeks; volume is held, not increased, after a tough week |
+| **Plan** | After onboarding, choose: the coach's full plan, a suggested alternative (endurance focus, strength/hybrid focus, time-crunched; each previewed), or build your own. Periodised (base → build → race-specific → taper) from *your current* training, time windows, pool/gym access and equipment; recovery weeks; volume is held, not increased, after a tough week. Add, move or remove any session; the coach re-checks the week every time |
+| **Calendar** | Month view (phase + target hours per week, every session with status icons), week view (with the coach's check of the week), day view (sessions, what Garmin recorded, readiness, nutrition, add a session) |
+| **Done = recognised** | Each Garmin activity is matched to the planned session (same day, same sport, closest duration), marked done/partial and analysed: "Planned 60 min endurance ride; did 62 min, IF 0.68 (expected 0.55-0.78): done as planned". Extra activities show as extra and still count. Wrong match? Unlink/relink in one tap. The coach (AI or not) reads all of this |
 | **Workouts** | 24 structured swim/bike/run workouts with targets in watts / pace / heart rate / RPE (automatic fallback when you have no FTP, CSS or threshold yet) and fuelling notes |
 | **Strength** | ~50-exercise catalog, your sessions split into lower-heavy / upper-heavy / moderate days, double progression with suggested loads, deloads, equipment and pain-aware substitutions; never heavy legs the day before key runs; maintenance near races |
 | **Adjust** | Less time, tired, poor sleep, soreness, pain, illness, missed, pool/gym/bike unavailable, bad weather, travel: the session keeps its purpose; missed sessions are never crammed in; you confirm every change; history is kept |
@@ -27,7 +29,8 @@ OpenAI-compatible endpoint), or choose "No AI".
 | **Race** | Pacing ranges from your FTP/CSS/race results, race fuelling timeline, countdown, checklists, contingencies |
 | **Progress** | Weekly volume by sport, fitness/fatigue/form, benchmarks, run paces, running efficiency, weekly review, "how you respond to training" observations |
 | **Knowledge** | 38 articles across training, swimming, cycling, running, strength, recovery, nutrition, race, injury and equipment, with references |
-| **Imports** | Google Sheets / CSV strength logs and existing plans (e.g. MyWhoosh FTP plan): imported and checked for conflicts; FIT/GPX/TCX files |
+| **Account & privacy** | Login with lockout after repeated failures, consent at sign-up, change password, sign out on all devices, download all your data (JSON), permanently delete your account; API keys encrypted and never shown again |
+| **Optional manual data** | Upload a FIT/GPX/TCX file or past strength history if something wasn't recorded on Garmin |
 
 ## Garmin: automatic sync
 

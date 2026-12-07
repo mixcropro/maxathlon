@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Week of {{ first.strftime("%d %b") }}</h1>
+<div class="actions">
+  <a class="btn" href="/calendar?view=week&start={{ prev }}">&larr;</a>
+  <a class="btn" href="/calendar?view=week">This week</a>
+  <a class="btn" href="/calendar?view=week&start={{ next }}">&rarr;</a>
+  <a class="btn secondary-btn" href="/calendar?view=month&start={{ first }}">Month view</a>
+</div>
+{% if days[0].phase %}<p class="muted">Phase: <b>{{ days[0].phase.replace("_", " ") }}</b></p>{% endif %}
+<section class="card">
+  <h2>Coach's check of this week</h2>
+  {% for wmsg in warnings %}<p class="small">{{ wmsg }}</p>{% else %}<p class="small">✅ Balanced: recovery day present, hard sessions spaced, strength placed away from key runs.</p>{% endfor %}
+  <p class="small muted">Planned {{ days|sum(attribute="planned_min") }} min &middot; done {{ days|sum(attribute="done_min") }} min</p>
+</section>
+<div class="week">
+{% for d in days %}
+  <div class="card day {% if d.day == today %}state-green{% endif %}">
+    <h3><a href="/day/{{ d.day }}">{{ d.day.strftime("%A %d") }}</a>{% if d.readiness %} {{ d.readiness[0] }}{% endif %}
+      <span class="small muted">&middot; fuel: {{ d.nutrition_load.replace("_", " ") }}</span></h3>
+    {% for p in d.planned %}{% set ex = p.execution %}
+      <a class="session sport-{{ p.workout.sport }} {% if p.workout.status == 'cancelled' %}gone{% endif %}" href="/workout/{{ p.workout.id }}">
+        {{ p.icon }} <b>{{ p.content.title }}</b> &middot; {{ p.content.duration_s|minutes }}
+        {% if p.workout.start_time %}&middot; {{ p.workout.start_time.strftime("%H:%M") }}{% endif %}
+        {% if p.workout.key %}<span class="tag key">key</span>{% endif %}
+        <span class="tag {{ 'done' if p.workout.status == 'completed' else ('skipped' if p.workout.status in ['skipped','cancelled'] else '') }}">{{ p.workout.status }}</span>
+        {% if p.workout.source == "manual" %}<span class="tag">added by you</span>{% endif %}
+        {% if ex %}<div class="small">{{ ex.summary }}</div>{% endif %}
+      </a>
+    {% else %}<p class="muted small">Rest / recovery</p>{% endfor %}
+    {% for a in d.unplanned %}<div class="session extra small">➕ Extra {{ a.sport }} from {{ a.source }}: {{ (a.duration_s / 60)|round|int }} min{% if a.distance_m %}, {{ (a.distance_m / 1000)|round(1) }} km{% endif %}</div>{% endfor %}
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

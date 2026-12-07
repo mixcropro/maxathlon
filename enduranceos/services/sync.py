@@ -224,8 +224,13 @@ def sync_user(s: Session, user: User) -> SyncResult:
         total.activities_linked += r.activities_linked
         total.wellness_days += r.wellness_days
         total.errors += r.errors
+    from enduranceos.services.matching import match_recent
+
+    matched = match_recent(s, user.id, now_local_date(user))
     user.last_sync_at = utcnow()
-    user.last_sync_status = total.text()[:255]
+    user.last_sync_status = (
+        total.text() + (f", {matched} workouts recognised" if matched else "")
+    )[:255]
     s.add(AuditEvent(user_id=user.id, action="sync", details={"result": total.text()[:500]}))
     return total
 
@@ -253,6 +258,11 @@ def import_file(s: Session, user: User, data: bytes) -> str:
         parsed.checksum_sha256[:32],
         {"quality": list(parsed.quality_flags), "decoupling_percent": parsed.decoupling_percent},
     )
+    from enduranceos.services.matching import match_recent
+
+    matched = match_recent(s, user.id, now_local_date(user))
+    if matched:
+        return "Activity imported and recognised as your planned workout."
     return {
         "new": "Activity imported.",
         "updated": "Activity updated.",

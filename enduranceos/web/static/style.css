@@ -41,3 +41,16 @@ button.secondary { background:#e2e8f0; color:var(--ink); } button.danger { backg
 .checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:4px 12px; font-weight:400; }
 .checks label { font-weight:400; } details summary { cursor:pointer; font-weight:600; }
 article.knowledge h2 { font-size:1.05rem; } .provenance { font-size:.75rem; color:var(--muted); }
+/* calendar */
+.month { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; margin-top:8px; }
+.mhead { font-size:.75rem; font-weight:700; color:var(--muted); text-align:center; }
+.mday { min-height:84px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:4px; text-decoration:none; color:var(--ink); overflow:hidden; }
+.mday.other { opacity:.45; } .mday.now { outline:2px solid var(--accent); } .mday.hard { background:#fff7ed; }
+.mnum { font-size:.8rem; font-weight:700; }
+.chip { font-size:.72rem; white-space:nowrap; border-radius:4px; padding:1px 3px; margin:1px 0; background:#f1f5f9; }
+.chip.gone, .session.gone { opacity:.45; text-decoration:line-through; } .chip.extra, .session.extra { background:#eef2ff; }
+.cmin { margin-left:2px; } @media (max-width:520px) { .cmin { display:none; } .mday { min-height:64px; } }
+.secondary-btn { background:#e2e8f0; color:var(--ink); } .legend { margin:6px 0; }
+.verdict-on_target { border-left:6px solid var(--green); } .verdict-harder { border-left:6px solid var(--red); }
+.verdict-easier, .verdict-shorter, .verdict-partial { border-left:6px solid var(--yellow); }
+.phase { font-size:.68rem; color:var(--accent); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

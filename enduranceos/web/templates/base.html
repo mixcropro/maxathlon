@@ -16,7 +16,7 @@
     <nav class="topnav">
       <a href="/calendar">Calendar</a><a href="/strength">Strength</a><a href="/progress">Progress</a>
       <a href="/nutrition">Nutrition</a><a href="/race">Race</a><a href="/knowledge">Knowledge</a>
-      <a href="/settings">Settings</a>
+      <a href="/coach">Coach</a><a href="/settings">Settings</a><a href="/account">Account</a>
       <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
     </nav>
     {% endif %}
@@ -27,10 +27,10 @@
   </main>
   {% if user %}
   <nav class="bottom">
-    <a href="/">Today</a><a href="/calendar">Week</a><a href="/checkin">Check-in</a>
+    <a href="/">Today</a><a href="/calendar">Calendar</a><a href="/checkin">Check-in</a>
     <a href="/coach">Coach</a><a href="/progress">Progress</a>
   </nav>
   {% endif %}
-  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");</script>
+  <script src="/static/app.js"></script>
 </body>
 </html>

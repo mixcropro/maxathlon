@@ -38,13 +38,23 @@ class SameOriginMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            "script-src 'self'; form-action 'self'; frame-ancestors 'none'"
+        )
         return response
 
 
 def current_user_id(request: Request) -> int:
-    user_id = security.read_session(request.cookies.get(SESSION_COOKIE))
-    if user_id is None:
+    """The logged-in user's id from a valid session cookie (never from request input)."""
+    found = security.read_session(request.cookies.get(SESSION_COOKIE))
+    if found is None:
         raise NotLoggedIn
+    user_id, epoch = found
+    with db.session() as s:
+        user = s.get(db.User, user_id)
+        if user is None or user.session_epoch != epoch:  # deleted or signed out everywhere
+            raise NotLoggedIn
     return user_id
 
 
@@ -64,10 +74,11 @@ def create_app() -> FastAPI:
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    from enduranceos.web import auth, cron, pages
+    from enduranceos.web import auth, calendar_routes, cron, pages
 
     app.include_router(auth.router)
     app.include_router(pages.router)
+    app.include_router(calendar_routes.router)
     app.include_router(cron.router)
     if os.environ.get("APP_ENV") != "test":
         db.engine()  # create tables on startup (idempotent)

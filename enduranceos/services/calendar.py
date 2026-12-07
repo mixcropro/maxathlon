@@ -1,0 +1,158 @@
+"""Calendar views: everything for a day in one place (plan, done, recovery, nutrition).
+
+Month -> week -> day. Each day shows planned sessions (with "done as planned / harder /
+partial..." once Garmin syncs), extra unplanned activities, the day's nutrition load and
+your check-in readiness. The week view adds the coach's checks on the week as it stands.
+"""
+
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from enduranceos.db import Activity, CheckIn, User, Workout
+from enduranceos.domain import nutrition
+from enduranceos.domain.readiness import assess_readiness
+from enduranceos.services import data
+from enduranceos.services.coaching import STATE_LABEL, load_context
+from enduranceos.services.plan import active_plan, current_content, week_check
+
+SPORT_ICON = {
+    "swim": "🏊",
+    "bike": "🚴",
+    "run": "🏃",
+    "strength": "🏋️",
+    "mobility": "🧘",
+    "other": "•",
+}
+HARD_KINDS = {"threshold", "vo2", "race_pace", "tempo"}
+
+
+@dataclass(slots=True)
+class PlannedItem:
+    workout: Workout
+    content: dict[str, Any]
+    execution: dict[str, Any] | None
+
+    @property
+    def icon(self) -> str:
+        return SPORT_ICON.get(self.workout.sport, "•")
+
+
+@dataclass(slots=True)
+class Day:
+    day: date
+    planned: list[PlannedItem] = field(default_factory=list)
+    unplanned: list[Activity] = field(default_factory=list)
+    planned_min: int = 0
+    done_min: int = 0
+    readiness: tuple[str, str] | None = None  # (icon, label) when a check-in exists
+    nutrition_load: str = "rest"
+    phase: str = ""
+    week_hours: float | None = None  # plan target for the week (shown on Mondays)
+
+    @property
+    def has_hard(self) -> bool:
+        return any(
+            p.workout.kind in HARD_KINDS and p.workout.status != "cancelled" for p in self.planned
+        )
+
+
+def _days(s: Session, user: User, start: date, n: int) -> list[Day]:
+    end = start + timedelta(days=n - 1)
+    days = {start + timedelta(days=i): Day(start + timedelta(days=i)) for i in range(n)}
+    workouts = s.scalars(
+        select(Workout)
+        .where(Workout.user_id == user.id, Workout.local_date.between(start, end))
+        .order_by(Workout.local_date, Workout.start_time)
+    )
+    for w in workouts:
+        content, _ = current_content(s, w)
+        d = days[w.local_date]
+        d.planned.append(PlannedItem(w, content, w.feedback.get("execution")))
+        if w.status != "cancelled":
+            d.planned_min += round(content.get("duration_s", 0) / 60)
+    activities = s.scalars(
+        select(Activity).where(
+            Activity.user_id == user.id,
+            Activity.local_date.between(start, end),
+            Activity.duplicate_of.is_(None),
+        )
+    )
+    for a in activities:
+        d = days[a.local_date]
+        d.done_min += round(a.duration_s / 60)
+        if a.workout_id is None:
+            d.unplanned.append(a)
+    checkins = {
+        c.day: c
+        for c in s.scalars(
+            select(CheckIn).where(CheckIn.user_id == user.id, CheckIn.day.between(start, end))
+        )
+    }
+    if checkins:
+        wellness = data.wellness(s, user.id)
+        for day, c in checkins.items():
+            r = assess_readiness(
+                day, data.to_checkin(day, c.data), wellness, load_context(s, user.id, day)
+            )
+            days[day].readiness = STATE_LABEL[r.state]
+    plan = active_plan(s, user.id)
+    plan_weeks = {w["start"]: w for w in (plan.weeks if plan else [])}
+    for d in days.values():
+        hard = sum(
+            round(p.content.get("duration_s", 0) / 60)
+            for p in d.planned
+            if p.workout.kind in HARD_KINDS
+        )
+        d.nutrition_load = nutrition.classify_day(d.planned_min, hard).value
+        monday = d.day - timedelta(days=d.day.weekday())
+        week = plan_weeks.get(monday.isoformat())
+        if week:
+            d.phase = week["phase"] + (" (recovery)" if week["recovery"] else "")
+            if week.get("race_week"):
+                d.phase += " · race week"
+            d.week_hours = week["hours"]
+    return [days[k] for k in sorted(days)]
+
+
+def month_view(s: Session, user: User, any_day: date) -> tuple[date, list[list[Day]]]:
+    first = any_day.replace(day=1)
+    grid_start = first - timedelta(days=first.weekday())
+    next_month = (first + timedelta(days=32)).replace(day=1)
+    weeks = ((next_month - grid_start).days + 6) // 7
+    days = _days(s, user, grid_start, weeks * 7)
+    return first, [days[i * 7 : (i + 1) * 7] for i in range(weeks)]
+
+
+def week_view(s: Session, user: User, start: date) -> tuple[list[Day], list[str]]:
+    return _days(s, user, start, 7), week_check(s, user, start)
+
+
+def day_view(
+    s: Session, user: User, day: date
+) -> tuple[Day, dict[str, Any], dict[str, Any] | None]:
+    [d] = _days(s, user, day, 1)
+    form_weight = None
+    from enduranceos.services.profile import latest_profile
+
+    form = latest_profile(s, user.id)
+    if form:
+        form_weight = form.weight_kg
+    hard = sum(
+        round(p.content.get("duration_s", 0) / 60)
+        for p in d.planned
+        if p.workout.kind in HARD_KINDS
+    )
+    plan = nutrition.daily_plan(d.planned_min, hard_minutes=hard, body_mass_kg=form_weight)
+    food = {
+        "load": plan.load.value,
+        "carbs": plan.carbs.text(),
+        "protein": plan.protein.text(),
+        "per_meal": plan.protein_per_meal.text(),
+        "notes": list(plan.notes),
+    }
+    c = s.scalars(select(CheckIn).where(CheckIn.user_id == user.id, CheckIn.day == day)).first()
+    return d, food, (c.data if c else None)

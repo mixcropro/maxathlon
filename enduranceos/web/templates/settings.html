@@ -30,11 +30,11 @@
   <div class="actions"><button>Save AI settings</button></div>
 </form></section>
 
-<section class="card"><h2>Import</h2>
-<form method="post" action="/import/strength" enctype="multipart/form-data" class="stack"><label>Strength log (Google Sheets &rarr; File &rarr; Download &rarr; CSV). Columns: date, exercise, reps, weight (kg/lb), RIR or RPE, optional set/sets <input type="file" name="file" accept=".csv,text/csv" required></label><button class="secondary">Import strength log</button></form>
-<form method="post" action="/import/plan" enctype="multipart/form-data" class="stack"><label>Existing plan (MyWhoosh/Sheets etc.) as CSV. Columns: date, duration, sport or title, optional time/kind <input type="file" name="file" accept=".csv,text/csv" required></label><button class="secondary">Import plan and check conflicts</button></form>
-<form method="post" action="/import/file" enctype="multipart/form-data" class="stack"><label>Single activity file (FIT/GPX/TCX) <input type="file" name="file" required></label><button class="secondary">Upload activity</button></form>
+<section class="card"><h2>Add data manually (optional)</h2>
+<p class="small muted">Normally everything comes from Garmin automatically. Use these only for sessions recorded elsewhere or older history.</p>
+<form method="post" action="/import/file" enctype="multipart/form-data" class="stack"><label>Activity file (FIT/GPX/TCX) <input type="file" name="file" required></label><button class="secondary">Upload activity</button></form>
+<form method="post" action="/import/strength" enctype="multipart/form-data" class="stack"><label>Past strength history (CSV: date, exercise, reps, weight, RIR/RPE) <input type="file" name="file" accept=".csv,text/csv" required></label><button class="secondary">Import strength history</button></form>
 </section>
 
-<section class="card"><h2>Profile</h2><a class="btn" href="/onboarding">Edit profile and rebuild plan</a></section>
+<section class="card"><h2>Profile &amp; plan</h2><div class="actions"><a class="btn" href="/onboarding">Edit profile</a><a class="btn" href="/plan/choose">Plan options</a><a class="btn secondary-btn" href="/account">Account, export &amp; delete</a></div></section>
 {% endblock %}

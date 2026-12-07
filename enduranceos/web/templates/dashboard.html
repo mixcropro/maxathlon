@@ -31,7 +31,7 @@
 
 <section class="card">
   <h2>Today's training</h2>
-  {% if not has_plan %}<p>No plan yet. <a href="/onboarding">Complete your profile</a> to generate one.</p>{% endif %}
+  
   {% for w, c in v.workouts %}
   <a class="session sport-{{ w.sport }}" href="/workout/{{ w.id }}">
     <b>{{ c.title }}</b> &middot; {{ c.duration_s|minutes }}
@@ -41,8 +41,16 @@
   </a>
   {% else %}{% if has_plan %}<p>Rest day.</p>{% endif %}{% endfor %}
   <p><b>Coach:</b> {{ v.observation }}</p>
-  <div class="actions"><a class="btn" href="/coach">Ask the coach</a><a class="btn" href="/checkin">Check-in</a></div>
+  <div class="actions"><a class="btn" href="/coach">Ask the coach</a><a class="btn" href="/checkin">Check-in</a>
+    <a class="btn secondary-btn" href="/day/{{ v.day }}">Today in detail</a><a class="btn secondary-btn" href="/calendar">Calendar</a></div>
 </section>
+
+{% if recent %}
+<section class="card"><h2>Recently completed</h2>
+  {% for r in recent %}<a class="session sport-{{ r.workout.sport }} verdict-{{ r.verdict }}" href="/workout/{{ r.workout.id }}">
+    {{ r.workout.local_date.strftime("%a") }} &middot; <b>{{ r.title }}</b><div class="small">{{ r.summary }}</div></a>{% endfor %}
+</section>
+{% endif %}
 
 <section class="card">
   <h2>Coming up</h2>

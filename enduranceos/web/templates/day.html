@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ d.day.strftime("%A %d %B") }}</h1>
+<div class="actions">
+  <a class="btn" href="/day/{{ prev }}">&larr;</a><a class="btn" href="/day/{{ today }}">Today</a><a class="btn" href="/day/{{ next }}">&rarr;</a>
+  <a class="btn secondary-btn" href="/calendar?view=week&start={{ d.day }}">Week</a>
+</div>
+{% if d.phase %}<p class="muted">Phase: {{ d.phase.replace("_", " ") }}</p>{% endif %}
+
+{% if readiness %}
+<section class="card state-{{ readiness.readiness.state.value }}">
+  <h2>{{ readiness.icon }} Readiness: {{ readiness.label }}</h2>
+  {% if readiness.escalation %}<p class="alert">{{ readiness.escalation }}</p>{% endif %}
+  <ul class="small">{% for r in readiness.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if not checkin %}<a class="btn" href="/checkin">Do today's check-in</a>{% endif %}
+</section>
+{% elif d.readiness %}<p>Readiness that day: {{ d.readiness[0] }} {{ d.readiness[1] }}</p>{% endif %}
+
+<section class="card"><h2>Training</h2>
+{% for p in d.planned %}{% set ex = p.execution %}
+  <a class="session sport-{{ p.workout.sport }} {% if p.workout.status == 'cancelled' %}gone{% endif %}" href="/workout/{{ p.workout.id }}">
+    {{ p.icon }} <b>{{ p.content.title }}</b> &middot; {{ p.content.duration_s|minutes }}
+    {% if p.workout.key %}<span class="tag key">key</span>{% endif %} <span class="tag">{{ p.workout.status }}</span>
+    <div class="small muted">{{ p.content.stimulus }}</div>
+    {% if ex %}<div class="small"><b>Garmin:</b> {{ ex.summary }}</div>{% endif %}
+  </a>
+{% else %}<p class="muted">Nothing planned: rest and recovery.</p>{% endfor %}
+{% for a in d.unplanned %}
+  <div class="session extra">➕ <b>Extra {{ a.sport }}</b> ({{ a.source }}): {{ (a.duration_s / 60)|round|int }} min{% if a.distance_m %}, {{ (a.distance_m / 1000)|round(1) }} km{% endif %}{% if a.avg_hr_bpm %}, avg HR {{ a.avg_hr_bpm|round|int }}{% endif %}
+    <div class="small muted">Counted in your training load. If this was a planned session, open that session and link it.</div></div>
+{% endfor %}
+<p class="small muted">Planned {{ d.planned_min }} min &middot; recorded {{ d.done_min }} min</p>
+<form method="post" action="/sync/now" class="inline"><input type="hidden" name="to" value="/day/{{ d.day }}"><button class="secondary">Sync Garmin now</button></form>
+</section>
+
+<section class="card"><h2>Add a session</h2>
+<form method="post" action="/workout/add" class="stack">
+  <input type="hidden" name="day" value="{{ d.day }}">
+  <div class="row">
+    <label>Sport <select name="sport" id="sport">{% for sp in kinds %}<option value="{{ sp }}">{{ sp }}</option>{% endfor %}</select></label>
+    <label>Type <select name="kind">{% for sp, ks in kinds.items() %}<optgroup label="{{ sp }}">{% for k in ks %}<option value="{{ k }}">{{ k.replace("_", " ") }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    <label>Minutes <input name="minutes" type="number" min="10" max="480" value="60" required></label>
+    <label>Time (optional) <input name="start_time" type="time"></label>
+    <label>Title (optional) <input name="title" maxlength="80"></label>
+  </div>
+  <div class="actions"><button>Add</button></div>
+  <p class="small muted">The coach builds the session's structure and targets, then checks your week (recovery day, hard-session spacing, strength vs key runs).</p>
+</form></section>
+
+<section class="card"><h2>Nutrition for this day</h2>
+  <p><b>{{ food.load.replace("_", " ")|capitalize }}</b> day: carbohydrate {{ food.carbs }}, protein {{ food.protein }} ({{ food.per_meal }} per meal).</p>
+  <ul class="small">{% for n in food.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  <a href="/nutrition">Session fuelling and hydration &rarr;</a>
+</section>
+
+{% if checkin %}<section class="card"><h2>Check-in</h2><p class="small">Fatigue {{ checkin.fatigue or "-" }}/5 &middot; sleep quality {{ checkin.sleep_quality or "-" }}/5 &middot; soreness {{ checkin.soreness or "-" }}/10 &middot; stress {{ checkin.stress or "-" }}/5{% if checkin.symptoms %} &middot; symptoms: {{ checkin.symptoms|join(", ") }}{% endif %}{% if checkin.pains %} &middot; pain: {{ checkin.pains[0].area }} {{ checkin.pains[0].severity }}/10{% endif %}</p></section>{% endif %}
+{% endblock %}
