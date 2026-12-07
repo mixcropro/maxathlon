@@ -16,6 +16,22 @@
   {% endif %}
 </section>
 
+{% if active_return %}
+<section class="card state-caution"><h2>Return to training: stage {{ active_return.stage }} &middot; {{ return_stage.name }}</h2>
+  <p class="small">{{ return_stage.guidance }} After each session, tell us how it felt in the <a href="/checkin">check-in</a>; the coach moves you on when you're ready, or steps back if symptoms return.</p>
+  <form method="post" action="/return/stop" class="actions"><button class="link">I'm fully back: end the return plan</button></form>
+</section>
+{% elif offer_return %}
+<section class="card"><h2>Coming back from illness or injury?</h2>
+  <p class="small">When symptoms are gone (and you've been assessed if it was serious), start a graded return instead of jumping straight back into the plan.</p>
+  <form method="post" action="/return/start" class="stack"><div class="row">
+    <label>Because of <select name="kind"><option value="illness">Illness</option><option value="injury">Injury / pain</option></select></label>
+    <label>Area (injury) <select name="area"><option value="">-</option>{% for a in body_areas %}<option value="{{ a }}">{{ a.replace("_"," ") }}</option>{% endfor %}</select></label>
+    <label>Days without training <input name="days_off" type="number" min="0" max="90" value="3"></label>
+  </div><div class="actions"><button>Start return to training</button></div></form>
+</section>
+{% endif %}
+{% if new_values %}<p class="card small">📥 {{ new_values }} new value(s) from your Garmin/Intervals data (e.g. a higher FTP or threshold). <a href="/profile/data">Review</a></p>{% endif %}
 {% for f in flags %}<p class="card alert small">{{ f }}</p>{% endfor %}
 {% if tests %}<section class="card"><h2>Coach suggests a field test</h2>
   {% for t in tests %}<form method="post" action="/tests/schedule" class="actions"><input type="hidden" name="sport" value="{{ t.sport.value }}">

@@ -31,6 +31,12 @@ REASON_TEXT: dict[str, str] = {
     "SUBJECTIVE_HIGH_SORENESS": "You reported high muscle soreness.",
     "SUBJECTIVE_POOR_SLEEP": "You reported poor sleep.",
     "SUBJECTIVE_HIGH_STRESS": "You reported very high life stress.",
+    "SUBJECTIVE_CYCLE_SYMPTOMS": "Strong cycle symptoms today; easier training is fine. Heavy bleeding with fatigue is worth discussing with a doctor (e.g. iron status).",
+    "STRENGTH_PREHAB_FOR_INJURY_HISTORY": "Extra durability work for an area you've injured before.",
+    "PLAN_RACE_A": "Goal race day.",
+    "PLAN_RACE_B": "B race: easier days before and after, no strength in the last 4 days.",
+    "PLAN_RACE_C": "C race: treated as a hard training session, easy days around it.",
+    "RETURN_TO_TRAINING": "Graded return to training: sessions replace the plan until you're back.",
     "SUBJECTIVE_SEVERE_FATIGUE": "Exhaustion plus very poor sleep.",
     # recovery
     "RECOVERY_HRV_BELOW_PERSONAL_BASELINE": "Your HRV trend is below your personal normal range.",

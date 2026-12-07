@@ -397,15 +397,32 @@ def test_csrf_open_redirect_and_headers(client: TestClient) -> None:
 
 def _profile_form(**extra: object) -> dict[str, object]:
     form: dict[str, object] = {
-        "birth_year": "1988", "weight_kg": "76", "timezone": "Europe/Zagreb",
-        "swim_level": "intermediate", "bike_level": "intermediate", "run_level": "intermediate",
-        "strength_experience": "intermediate", "goal_type": "olympic_triathlon",
+        "birth_year": "1988",
+        "weight_kg": "76",
+        "timezone": "Europe/Zagreb",
+        "swim_level": "intermediate",
+        "bike_level": "intermediate",
+        "run_level": "intermediate",
+        "strength_experience": "intermediate",
+        "goal_type": "olympic_triathlon",
         "event_date": (date.today() + timedelta(weeks=26)).isoformat(),
-        "swim_hours": "1.5", "bike_hours": "3", "run_hours": "2.5", "priority": "balanced",
-        "strength_sessions": "3", "can_swim_continuously": "on",
-        "equipment": ["indoor_trainer", "power_meter", "bike", "pool_access", "barbell", "rack",
-                      "bench", "dumbbell"],
-    }  # fmt: skip
+        "swim_hours": "1.5",
+        "bike_hours": "3",
+        "run_hours": "2.5",
+        "priority": "balanced",
+        "strength_sessions": "3",
+        "can_swim_continuously": "on",
+        "equipment": [
+            "indoor_trainer",
+            "power_meter",
+            "bike",
+            "pool_access",
+            "barbell",
+            "rack",
+            "bench",
+            "dumbbell",
+        ],
+    }
     for i in range(7):
         form[f"d{i}_am"], form[f"d{i}_pm"] = ("60", "75") if i < 5 else ("180", "60")
         form[f"d{i}_loc"] = ["outdoor", "home", "pool", "gym"]

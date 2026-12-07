@@ -461,3 +461,17 @@ def recent_results(s: Session, user: User, today: date, days: int = 3) -> list[d
             }
         )
     return results
+
+
+def cycle_note(s: Session, user: User, today: date) -> str | None:
+    """REDs referral note when logged cycles look irregular or a period seems missing."""
+    from enduranceos.domain.cycle import cycle_status
+
+    starts = [
+        c.day
+        for c in s.scalars(select(CheckIn).where(CheckIn.user_id == user.id))
+        if (c.data.get("cycle") or {}).get("period_started")
+    ]
+    if not starts:
+        return None
+    return cycle_status(starts, today).message

@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Get to know you</h1>
-<p class="muted">Your coaching team (endurance coach, strength coach, nutritionist, physio and recovery) uses these answers to build and adapt everything. Skip what you don't know; beginners don't need FTP or test results. You can edit this any time.</p>
+<p class="muted">Your coaching team (endurance coach, strength coach, nutritionist, physio and recovery) uses these answers to build and adapt everything. <b>Everything is optional</b>: fill in what you know, skip the rest, and edit any time. Sensible, conservative defaults are used for anything left empty.</p>
+<p class="card small">📥 Connected Garmin or Intervals.icu? <a href="/profile/data">Fill in from my data</a> (weight, heart-rate thresholds, FTP, threshold pace, training days, current volume...) and review before applying.</p>
 <form method="post" action="/onboarding" class="stack">
 
 <section class="card"><h2>1. About you</h2>
   <div class="row">
     <label>Name <input name="name" value="{{ f.name }}"></label>
-    <label>Birth year <input name="birth_year" type="number" min="1900" max="2010" value="{{ f.birth_year or '' }}" required></label>
+    <label>Birth year <input name="birth_year" type="number" min="1900" max="2010" value="{{ f.birth_year or '' }}"></label>
     <label>Sex <select name="sex">{% for v, t in [("female","Female"),("male","Male"),("other","Other"),("prefer_not","Prefer not to say")] %}<option value="{{ v }}" {% if f.sex == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
     <label>Height (cm) <input name="height_cm" type="number" value="{{ f.height_cm or '' }}"></label>
     <label>Weight (kg) <input name="weight_kg" type="number" step="0.1" value="{{ f.weight_kg or '' }}"></label>
@@ -140,6 +141,7 @@
     <label>Swim 400 m time <input name="css_400" value="{{ f.css_400 }}" placeholder="7:20"></label>
     <label>Swim 200 m time <input name="css_200" value="{{ f.css_200 }}" placeholder="3:25"></label>
   </div>
+  <label><input type="checkbox" name="auto_update_benchmarks" {% if f.auto_update_benchmarks %}checked{% endif %}> Keep my benchmarks up to date automatically from Garmin/Intervals.icu and my rides (FTP, threshold HR/pace, CSS, max HR)</label>
   <p class="small muted">No numbers? The coach suggests simple field tests once you're cleared for hard efforts.</p>
 </section>
 

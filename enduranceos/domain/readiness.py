@@ -18,6 +18,7 @@ from datetime import date
 from enum import StrEnum
 
 from enduranceos.domain.baselines import Observation, personal_baseline, rolling_mean
+from enduranceos.domain.cycle import symptom_signal
 
 ENGINE_VERSION = "readiness_v1.0.0"
 
@@ -99,6 +100,9 @@ class CheckIn:
     motivation: int | None = None  # 1 .. 5 (context only; never overrides safety)
     # Restrictions given by a clinician/physio: "all" or body-area keys.
     professional_restrictions: frozenset[str] = frozenset()
+    # Opt-in cycle tracking: symptom severity 0..10 and symptom keys (see domain/cycle.py).
+    cycle_severity: int | None = None
+    cycle_symptoms: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         _check_range("fatigue", self.fatigue, 1, 5)
@@ -325,6 +329,19 @@ def _layer_subjective(acc: _Acc, checkin: CheckIn | None) -> int:
         if bad:
             unfavorable += 1
             codes.append(code)
+    cycle_code = symptom_signal(checkin.cycle_severity, tuple(checkin.cycle_symptoms))
+    if cycle_code:
+        unfavorable += 1
+        codes.append(cycle_code)
+        acc.signals.append(
+            Signal(
+                "cycle_symptoms",
+                SignalStatus.UNFAVORABLE,
+                "athlete_reported",
+                float(checkin.cycle_severity or 0),
+                reason_code=cycle_code,
+            )
+        )
     # Exhaustion plus very poor sleep is reported by the athlete directly: act on it.
     if checkin.fatigue == 5 and checkin.sleep_quality == 1:
         acc.caution = True

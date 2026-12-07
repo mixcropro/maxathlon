@@ -86,6 +86,24 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
         recent = coaching.recent_results(s, user, today)
         form = latest_profile(s, user.id)
         flags = coaching_flags(form) if form else []
+        if note := coaching.cycle_note(s, user, today):
+            flags.append(note)
+        from enduranceos.services import profile_sources, return_plan
+
+        active_return = return_plan.active_return_plan(s, user.id)
+        return_stage = (
+            return_plan.stages(active_return)[active_return.stage - 1] if active_return else None
+        )
+        stop_codes = {
+            "SAFETY_SYSTEMIC_ILLNESS",
+            "SAFETY_SHARP_PAIN",
+            "SAFETY_SUSPECTED_BONE_STRESS",
+            "SAFETY_SEVERE_PAIN",
+            "ILLNESS_MILD_EASY_ONLY",
+            "PAIN_MODIFY_AFFECTED_AREA",
+        }
+        offer_return = active_return is None and bool(set(view.readiness.reason_codes) & stop_codes)
+        new_values = len(profile_sources.pending(s, user.id))
         from enduranceos.services import testing
 
         tests = testing.suggestions(s, user, today)
@@ -100,6 +118,11 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
             recent=recent,
             flags=flags,
             tests=tests,
+            active_return=active_return,
+            return_stage=return_stage,
+            offer_return=offer_return,
+            new_values=new_values,
+            body_areas=BODY_AREAS_FORM,
             msg=msg,
         )
 
@@ -263,6 +286,7 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
         why=get("why")[:500],
         coach_tone=choice("coach_tone", ("supportive", "direct"), "supportive"),
         detail_level=choice("detail_level", ("short", "detailed"), "short"),
+        auto_update_benchmarks=bool(raw.get("auto_update_benchmarks")),
     )
     if form.timezone not in available_timezones():
         form = form.model_copy(update={"timezone": "UTC"})
@@ -272,6 +296,9 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
         save_profile(s, user, form)
+        has_plan = plan.active_plan(s, user.id) is not None
+    if has_plan:
+        return back("/", "Profile saved. Upcoming weeks use it; past sessions stay as they were.")
     return back("/plan/choose", "Profile saved. Now choose how you want to plan.")
 
 
@@ -380,8 +407,20 @@ def recommendation_decide(user_id: UserId, rec_id: int, decision: str = Form(...
 def checkin_page(request: Request, user_id: UserId) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
+        from enduranceos.domain.cycle import SYMPTOMS as CYCLE_SYMPTOMS
+        from enduranceos.services.return_plan import active_return_plan
+
+        form = latest_profile(s, user.id)
         return page(
-            request, "checkin.html", user, symptoms=list(Symptom), qualities=list(PainQuality)
+            request,
+            "checkin.html",
+            user,
+            symptoms=list(Symptom),
+            qualities=list(PainQuality),
+            cycle_tracking=bool(form and form.cycle_tracking),
+            cycle_symptoms=CYCLE_SYMPTOMS,
+            return_plan=active_return_plan(s, user.id),
+            body_areas=BODY_AREAS_FORM,
         )
 
 
@@ -413,10 +452,31 @@ async def checkin_save(request: Request, user_id: UserId) -> Response:
                 },
             }
         ]
+    from enduranceos.domain.cycle import SYMPTOMS as CYCLE_SYMPTOMS
+
+    cycle_symptoms = [str(x) for x in raw.getlist("cycle_symptoms") if str(x) in CYCLE_SYMPTOMS]
+    severity = str(raw.get("cycle_severity", "")).strip()
+    if raw.get("period_started") or cycle_symptoms or severity:
+        payload["cycle"] = {
+            "period_started": bool(raw.get("period_started")),
+            "symptoms": cycle_symptoms,
+            "severity": int(severity) if severity.isdigit() and int(severity) <= 10 else None,
+        }
+    return_feedback = str(raw.get("return_feedback", ""))
     with db.session() as s:
         user = load_user(s, user_id)
-        coaching.save_checkin(s, user.id, sync.now_local_date(user), payload)
-    return back("/", "Check-in saved; readiness updated.")
+        today = sync.now_local_date(user)
+        coaching.save_checkin(s, user.id, today, payload)
+        message = "Check-in saved; readiness updated."
+        if return_feedback:
+            from enduranceos.domain.return_to_training import Feedback
+            from enduranceos.services import return_plan
+
+            if return_feedback in Feedback._value2member_map_:
+                progress = return_plan.record(s, user, Feedback(return_feedback), today)
+                if progress:
+                    message = f"{message} Return to training: {progress.message}"
+    return back("/", message)
 
 
 # ------------------------------------------------------------------ strength log
@@ -526,8 +586,15 @@ def sweat_test(
 def race_page(request: Request, user_id: UserId) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
+        from enduranceos.services.races import list_races
+
         return page(
-            request, "race.html", user, r=insights.race_prep(s, user, sync.now_local_date(user))
+            request,
+            "race.html",
+            user,
+            r=insights.race_prep(s, user, sync.now_local_date(user)),
+            season=list_races(s, user.id),
+            goals=list(GoalType),
         )
 
 

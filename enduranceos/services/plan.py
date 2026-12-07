@@ -157,31 +157,43 @@ def _held_target(s: Session, user: User, week: PlanWeek) -> tuple[PlanWeek, list
 
 
 def ensure_weeks(s: Session, user: User, plan: Plan, today: date, ahead: int = 2) -> None:
-    """Generate the coming weeks just in time, so each week uses your latest data."""
+    """Generate the coming weeks just in time, so each week uses your latest data.
+
+    A week is (re)generated when it has no upcoming engine sessions left; days that already
+    have engine sessions (done, modified or past) are kept. Races reshape the days around
+    them. While a return-to-training plan is active, it controls the calendar instead.
+    """
+    from enduranceos.services.races import race_refs, races_near
+    from enduranceos.services.return_plan import active_return_plan
+
     form = latest_profile(s, user.id)
     choice = plan.goal.get("choice", "coach")
-    if form is None or choice == "own":
+    if form is None or choice == "own" or active_return_plan(s, user.id) is not None:
         return
     athlete = athlete_for_choice(user.id, form, choice)
-    weeks = [_plan_week(w) for w in plan.weeks]
-    current = week_start(today)
-    history = data.activities(s, user.id, days=45)
+    refs = race_refs(s, user.id)
     ctx = ValidationContext(
-        recent_activities=history,
-        race_dates=[form.event_date] if form.event_date else [],
+        recent_activities=data.activities(s, user.id, days=45),
+        race_dates=[r.day for r in refs],
     )
-    for week in weeks:
+    current = week_start(today)
+    for week in (_plan_week(w) for w in plan.weeks):
         if not current <= week.start < current + timedelta(weeks=ahead):
             continue
-        exists = s.scalars(
-            select(Workout.id).where(
+        week_end = week.start + timedelta(days=6)
+        in_week = s.scalars(
+            select(Workout).where(
                 Workout.user_id == user.id,
-                Workout.plan_id == plan.id,
-                Workout.local_date.between(week.start, week.start + timedelta(days=6)),
+                Workout.source == "engine",
+                Workout.local_date.between(week.start, week_end),
             )
-        ).first()
-        if exists:
-            continue
+        )
+        # Sessions you removed still count (we never re-add them); sessions the system
+        # replaced (e.g. by a return-to-training plan) free their day again.
+        engine = [w for w in in_week if w.feedback.get("reason") != "replaced_by_return_plan"]
+        if any(w.local_date >= today for w in engine):
+            continue  # already generated
+        taken_days = {w.local_date for w in engine}
         adjusted, extra_codes = _held_target(s, user, week)
         built = build_week(
             athlete,
@@ -190,9 +202,10 @@ def ensure_weeks(s: Session, user: User, plan: Plan, today: date, ahead: int = 2
             load_catalog(),
             load_strength_templates(),
             ctx=ctx,
+            races=races_near(refs, week.start, week_end),
         )
         for pw in built.workouts:
-            if pw.session.local_date < today:
+            if pw.session.local_date < today or pw.session.local_date in taken_days:
                 continue
             _persist(s, user.id, plan.id, pw, [*built.reason_codes, *extra_codes])
 

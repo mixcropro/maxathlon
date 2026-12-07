@@ -26,7 +26,9 @@ OpenAI-compatible endpoint), or choose "No AI".
 | **Strength** | ~50-exercise catalog, your sessions split into lower-heavy / upper-heavy / moderate days, double progression with suggested loads, deloads, equipment and pain-aware substitutions; never heavy legs the day before key runs; maintenance near races |
 | **Adjust** | Less time, tired, poor sleep, soreness, pain, illness, missed, pool/gym/bike unavailable, bad weather, travel: the session keeps its purpose; missed sessions are never crammed in; you confirm every change; history is kept |
 | **Nutrition** | Daily carbohydrate/protein by training load, before/during/after fuelling, sweat-rate calculator, gut training, race fuelling, medical/REDs safeguards |
-| **Race** | Pacing ranges from your FTP/CSS/race results, race fuelling timeline, countdown, checklists, contingencies |
+| **Race** | Season with A/B/C races (B: mini-taper; C: hard session) shaping the days around them; pacing ranges from your FTP/CSS/race results, race fuelling timeline, countdown, checklists, contingencies |
+| **Return to training** | Graded return after illness or injury, offered after a safety stop; advances only when your check-ins are symptom-free, steps back otherwise |
+| **Profile from your data** | Fill in and keep up to date from Garmin, Intervals.icu and your training history (FTP from your best rides, threshold HR, threshold pace, weight, training days, current volume); review each change or let benchmarks update automatically. Every profile field is optional and editable any time |
 | **Progress** | Weekly volume by sport, fitness/fatigue/form, benchmarks, run paces, running efficiency, weekly review, "how you respond to training" observations |
 | **Knowledge** | 38 articles across training, swimming, cycling, running, strength, recovery, nutrition, race, injury and equipment, with references |
 | **Account & privacy** | Email verification, password reset by email, login with lockout after repeated failures, consent and 18+ at sign-up, change password, sign out on all devices, download all your data (JSON), permanently delete your account; API keys encrypted and never shown again |

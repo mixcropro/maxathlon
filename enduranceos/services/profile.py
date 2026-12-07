@@ -88,6 +88,8 @@ class ProfileForm(BaseModel):
     # --- preferences and coaching style
     preferred_long_day: int | None = 5
     why: str = ""  # what drives you (used by the coach to keep you motivated)
+    # Apply benchmark changes found in Garmin/Intervals/your rides automatically.
+    auto_update_benchmarks: bool = False
     coach_tone: str = "supportive"  # supportive | direct
     detail_level: str = "short"  # short | detailed
     # experience (per discipline) and goals

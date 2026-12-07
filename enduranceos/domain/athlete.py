@@ -114,6 +114,7 @@ class AthleteProfile:
     preferred_long_day: int | None = None  # 0=Mon .. 6=Sun
     # Short sleep, high life stress or shift work: progress more conservatively.
     conservative_progression: bool = False
+    injury_history_areas: frozenset[str] = frozenset()
 
     def level(self, sport: Sport) -> Level:
         return self.levels.get(sport, Level.BEGINNER)

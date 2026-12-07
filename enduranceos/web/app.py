@@ -161,11 +161,12 @@ def create_app() -> FastAPI:
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    from enduranceos.web import auth, calendar_routes, cron, pages
+    from enduranceos.web import auth, calendar_routes, cron, pages, profile_routes
 
     app.include_router(auth.router)
     app.include_router(pages.router)
     app.include_router(calendar_routes.router)
+    app.include_router(profile_routes.router)
     app.include_router(cron.router)
     if os.environ.get("APP_ENV") != "test":
         db.engine()  # create tables on startup (idempotent)

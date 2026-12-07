@@ -22,6 +22,7 @@ from enduranceos.domain.strength.substitution import (
     SubstitutionContext,
     compatibility_reasons,
     find_substitutes,
+    strains_cautious_area,
 )
 
 BUILDER_VERSION = "strength_session_builder_v1"
@@ -149,12 +150,24 @@ def _choose(
 ) -> tuple[Exercise | None, str | None, tuple[str, ...], tuple[str, ...]]:
     """Returns (exercise, substituted_from, changes, rejection_reasons)."""
     reasons: list[str] = []
+    fallback: Exercise | None = None
     for key in slot.preferred:
         ex = catalog.get(key)
         why = compatibility_reasons(ex, ctx)
-        if not why:
+        if why:
+            reasons.extend(why)
+        elif strains_cautious_area(ex, ctx):
+            fallback = fallback or ex  # usable, but try a gentler option for the old injury first
+        else:
             return ex, None, (), ()
-        reasons.extend(why)
+    if fallback is not None:
+        candidates, _ = find_substitutes(catalog, fallback.key, ctx, limit=5)
+        for cand in candidates:
+            if cand.exercise.patterns & slot.patterns and not strains_cautious_area(
+                cand.exercise, ctx
+            ):
+                return cand.exercise, fallback.key, (*cand.changes, "injury_history_caution"), ()
+        return fallback, None, (), ()
     first = slot.preferred[0]
     candidates, _ = find_substitutes(catalog, first, ctx, limit=5)
     for cand in candidates:
@@ -247,6 +260,11 @@ def build_session(
         if sub_from:
             codes.append("STRENGTH_SUBSTITUTED_FOR_CONSTRAINTS")
         built.append(BuiltExercise(slot.role, ex, rx, slot.rest_s, sub_from, changes))
+    if phase != Phase.TAPER and readiness != "caution":
+        added = _durability_for_history(built, catalog, ctx)
+        if added:
+            built.extend(added)
+            codes.append("STRENGTH_PREHAB_FOR_INJURY_HISTORY")
     novel = any(b.exercise.key not in ctx.familiar for b in built) and bool(ctx.familiar)
     total_sets = sum(b.prescription.sets for b in built)
     template_sets = sum(s.sets for s in template.slots) or 1
@@ -274,3 +292,39 @@ def apply_progression(
         for b in session.exercises
     )
     return replace(session, exercises=exercises)
+
+
+# Past injury area -> general durability exercises, in order of preference (not rehab protocols).
+DURABILITY_BY_AREA: dict[str, tuple[str, ...]] = {
+    "ankle_achilles": ("seated_calf_raise", "standing_calf_raise"),
+    "calf": ("seated_calf_raise", "single_leg_calf_raise"),
+    "shin": ("tibialis_raise",),
+    "foot": ("single_leg_calf_raise", "standing_calf_raise"),
+    "knee": ("step_up", "reverse_lunge"),
+    "hamstring": ("single_leg_rdl", "leg_curl_machine", "glute_bridge"),
+    "hip": ("side_plank", "glute_bridge"),
+    "lower_back": ("dead_bug", "bird_dog"),
+    "shoulder": ("face_pull", "band_external_rotation", "y_t_w_raise"),
+    "neck": ("y_t_w_raise",),
+}
+
+
+def _durability_for_history(
+    built: list[BuiltExercise], catalog: Catalog, ctx: SubstitutionContext, limit: int = 2
+) -> list[BuiltExercise]:
+    have = {b.exercise.key for b in built}
+    added: list[BuiltExercise] = []
+    for area in sorted(ctx.cautious_areas):
+        for key in DURABILITY_BY_AREA.get(area, ()):
+            if key in have or key not in catalog:
+                continue
+            ex = catalog.get(key)
+            if compatibility_reasons(ex, ctx):
+                continue
+            rx = Prescription(ex.key, sets=2, rep_min=10, rep_max=15, rir_min=2, rir_max=3)
+            added.append(BuiltExercise(Role.ACCESSORY, ex, rx, (45, 75), None, ("injury_history",)))
+            have.add(key)
+            break
+        if len(added) >= limit:
+            break
+    return added

@@ -104,6 +104,8 @@ def to_checkin(day: date, d: dict[str, Any]) -> DomainCheckIn:
     known = Symptom._value2member_map_
     symptoms = frozenset(Symptom(x) for x in _list(d, "symptoms") if x in known)
     restrictions = frozenset(str(x) for x in _list(d, "restrictions"))
+    raw_cycle = d.get("cycle")
+    cycle: dict[str, Any] = raw_cycle if isinstance(raw_cycle, dict) else {}
     return DomainCheckIn(
         local_date=day,
         symptoms=symptoms,
@@ -114,6 +116,8 @@ def to_checkin(day: date, d: dict[str, Any]) -> DomainCheckIn:
         stress=opt_int("stress"),
         motivation=opt_int("motivation"),
         professional_restrictions=restrictions,
+        cycle_severity=int(cycle["severity"]) if str(cycle.get("severity", "")).isdigit() else None,
+        cycle_symptoms=frozenset(str(x) for x in cycle.get("symptoms", []) if isinstance(x, str)),
     )
 
 

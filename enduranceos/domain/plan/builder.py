@@ -19,6 +19,7 @@ from enduranceos.domain.athlete import (
     Window,
 )
 from enduranceos.domain.plan.periodization import PlanWeek, sport_split
+from enduranceos.domain.plan.races import RaceRef, adjust_for_races, drop_strength_near_races
 from enduranceos.domain.plan.validators import (
     LOWER_LIMB_AREAS,
     SPORT_LOCATIONS,
@@ -34,6 +35,7 @@ from enduranceos.domain.plan.workouts import (
     scale,
     select_template,
 )
+from enduranceos.domain.return_to_training import run_history_caution
 from enduranceos.domain.schedule import (
     QUALITY_KINDS,
     Phase,
@@ -187,8 +189,14 @@ def _sport_sessions(
     if sport in LONG_MIN and n >= 2:
         long_min = remaining * (0.40 if sport == Sport.BIKE else 0.35)
         longest = profile.capacity.longest_recent_s.get(sport)
-        if longest and long_min > longest / 60 * 1.10:
-            long_min = longest / 60 * 1.10  # EV-05 style cap, applied to time
+        # EV-05 style cap on long-session growth; tighter for runs after lower-leg injuries.
+        growth = (
+            1.05
+            if sport == Sport.RUN and run_history_caution(profile.injury_history_areas)
+            else 1.10
+        )
+        if longest and long_min > longest / 60 * growth:
+            long_min = longest / 60 * growth
             codes.append(f"PLAN_LONG_{sport.value.upper()}_CAPPED_BY_HISTORY")
         if long_min >= LONG_MIN[sport]:
             kinds.append((SessionKind.LONG, long_min, True))
@@ -538,6 +546,7 @@ def build_week(
     *,
     ctx: ValidationContext | None = None,
     familiar_exercises: frozenset[str] = frozenset(),
+    races: Sequence[RaceRef] = (),
 ) -> WeekPlan:
     ctx = ctx or ValidationContext()
     specs, codes = compose_week(profile, week)
@@ -561,6 +570,7 @@ def build_week(
         equipment=profile.equipment,
         restricted_areas=restricted,
         max_skill=max_skill,
+        cautious_areas=profile.injury_history_areas,
         familiar=familiar_exercises,
     )
     built_strength: dict[str, BuiltSession] = {}
@@ -595,8 +605,17 @@ def build_week(
                 "PLAN_KEY_SESSION_DROPPED_NO_SLOT" if spec.key else "PLAN_SESSION_DROPPED_NO_SLOT"
             )
 
+    placed = state.placed
+    if races:
+        week_end = week.start + timedelta(days=6)
+        placed = drop_strength_near_races(placed, races)
+        placed, race_codes = adjust_for_races(placed, races, (week.start, week_end))
+        codes.extend(race_codes)
     workouts: list[PlannedWorkout] = []
-    for s in sorted(state.placed, key=lambda p: (p.local_date, p.start_local or time(0), p.id)):
+    for s in sorted(placed, key=lambda p: (p.local_date, p.start_local or time(0), p.id)):
+        if s.kind == SessionKind.RACE:
+            workouts.append(PlannedWorkout(s, explanation=(f"PLAN_RACE_{s.title[:1]}",)))
+            continue
         if s.sport == Sport.STRENGTH:
             workouts.append(
                 PlannedWorkout(

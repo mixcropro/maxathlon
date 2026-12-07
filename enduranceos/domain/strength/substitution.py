@@ -21,6 +21,8 @@ class SubstitutionContext:
     disliked: frozenset[str] = frozenset()
     avoid_high_impact: bool = False
     avoid_high_eccentric: bool = False
+    # Past injury areas: prefer exercises that don't load them with high axial/eccentric stress.
+    cautious_areas: frozenset[str] = frozenset()
 
     @property
     def normalized_restricted(self) -> frozenset[str]:
@@ -125,3 +127,11 @@ def find_substitutes(
         accepted.append(Candidate(ex, score, _describe_changes(orig, ex)))
     accepted.sort(key=lambda c: (-c.score, c.exercise.key))
     return accepted[:limit], rejected
+
+
+def strains_cautious_area(ex: Exercise, ctx: SubstitutionContext) -> bool:
+    """High axial or eccentric load on a previously injured area (a preference, not a ban)."""
+    cautious = {normalize_area(a) for a in ctx.cautious_areas}
+    return bool(ex.loads_areas & cautious) and (
+        ex.axial == Level.HIGH or ex.eccentric == Level.HIGH
+    )

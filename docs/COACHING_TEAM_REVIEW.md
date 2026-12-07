@@ -12,9 +12,9 @@ still missing. "Used" means the answer changes the coaching, not just that it's 
 | Red-flag symptoms during training (chest pain, fainting, neurological, severe illness, sharp pain with altered gait, bone stress) | **Done.** Daily check-in → stop + escalation text; cannot be overridden by AI or plan. |
 | Medication affecting heart rate | **Done.** Heart-rate targets and HR-based execution checks switched off; power/pace/RPE used. |
 | Current pain areas | **Done.** Strength avoids loading them; lower-limb pain pauses running (bike instead) with assessment advice. |
-| Injury history | Stored and given to the coach; **not yet** used to pre-emptively adjust exercise choice. |
+| Injury history | **Done.** High spinal/eccentric load on a previously injured area is swapped for a gentler option when one exists; up to two durability exercises are added (e.g. soleus raises after Achilles history); long runs progress more cautiously after lower-leg injuries. |
 | Age gate | **Done.** 18+ checkbox at sign-up and birth-year check at onboarding. |
-| Return-to-training after illness/injury protocol | **Gap.** Readiness stops training but there's no graded return plan yet. |
+| Return-to-training after illness/injury | **Done.** Graded stages (illness: light → easy → normal easy → plan; lower-limb injury: cross-training → walk-run → easy running → plan; shoulder: kick/drills → easy swim → plan). Advances only on symptom-free check-ins, steps back if symptoms return, stops on red flags. Offered automatically after a safety stop. |
 
 ## Head coach (endurance)
 
@@ -30,7 +30,7 @@ still missing. "Used" means the answer changes the coaching, not just that it's 
 | Zones overview | **Done** (power, HR from threshold or estimated max HR, run paces, swim paces). |
 | Planned vs done recognition from Garmin, execution verdict | Done. |
 | Session RPE after training | **Done.** Feeds training load; gym sessions without Garmin are logged when marked done. |
-| B/C races, multi-race season | **Gap.** One goal race per plan. |
+| B/C races, multi-race season | **Done.** A = goal race (peak + taper); B = 3-day mini-taper, no strength in the last 4 days, 2 easy days after; C = hard session with easy days around it. |
 | Course profile / weather-adjusted pacing | **Gap** (needs trusted data sources). |
 
 ## Strength coach
@@ -58,12 +58,19 @@ still missing. "Used" means the answer changes the coaching, not just that it's 
 | Daily check-in, HRV/RHR/sleep baselines | Done. |
 | Typical sleep, work type, stress, travel | **Done** (progression and coach context). |
 | Motivation ("why"), coaching tone and detail | **Done** (AI coach uses them). |
-| Cycle-symptom logging in check-ins | **Gap**: opt-in flag is stored, but symptom logging isn't built yet. |
+| Cycle-symptom logging in check-ins | **Done** (opt-in). Strong symptoms count as a readiness signal; logged period starts feed a regularity check with a REDs referral note. Plans are not phase-based. |
+
+## Profile from your data
+
+Garmin (time zone, training days, long day, threshold/max/resting HR, weight), Intervals.icu
+(sex, birth year, height, weight, FTP, threshold HR/pace, swim threshold pace) and your synced
+history (weekly volume, sessions, longest sessions, km/week, FTP from your best 20 minutes in
+ride files, run threshold from races marked in Garmin) become reviewable suggestions, checked
+daily during sync; benchmark updates can be applied automatically. TrainingPeaks offers no
+API for personal use.
 
 ## Still to do (ranked)
 
-1. Graded return-to-training plan after illness/injury stops.
-2. B/C races and multi-race seasons.
-3. Injury history → pre-emptive exercise choices (e.g. extra calf work after Achilles history).
-4. Cycle-symptom logging (opt-in).
-5. Qualified review of all workouts, rules and nutrition content (launch gate).
+1. Qualified review of all workouts, rules and nutrition content (launch gate).
+2. Multi-factor login.
+3. Course profiles and weather for race pacing.

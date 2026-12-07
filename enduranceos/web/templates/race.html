@@ -1,6 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Race preparation</h1>
+<section class="card"><h2>Your season</h2>
+  <p class="small muted">A = goal race (set in your profile; the plan peaks and tapers for it). B = important race with a short mini-taper. C = training race, treated as a hard session.</p>
+  <table>{% for race in season %}<tr><td>{{ race.day.strftime("%d %b %Y") }}</td><td><b>{{ race.priority }}</b></td><td>{{ race.name or race.goal_type.replace("_"," ") }}</td>
+    <td><form method="post" action="/races/{{ race.id }}/remove"><button class="link">Remove</button></form></td></tr>{% else %}<tr><td class="muted">No B/C races added yet.</td></tr>{% endfor %}</table>
+  <form method="post" action="/races/add" class="stack"><div class="row">
+    <label>Name <input name="name" maxlength="100"></label>
+    <label>Date <input name="day" type="date" required></label>
+    <label>Type <select name="goal_type">{% for g in goals %}<option value="{{ g.value }}">{{ g.value.replace("_"," ") }}</option>{% endfor %}</select></label>
+    <label>Priority <select name="priority"><option>B</option><option>C</option><option>A</option></select></label>
+  </div><div class="actions"><button>Add race</button></div></form>
+</section>
 {% if not r %}<p class="card">Add a triathlon goal and race date in your <a href="/onboarding">profile</a> to get pacing, fuelling and a countdown.</p>
 {% else %}
 <section class="card"><h2>{{ r.name }} &middot; {{ r.date.strftime("%d %B %Y") }}</h2><p><b>{{ r.days_to_go }}</b> days to go &middot; {{ r.distance }}</p></section>

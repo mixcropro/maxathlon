@@ -23,8 +23,11 @@ from enduranceos.db import (
     LoginAttempt,
     Plan,
     Profile,
+    ProfileSuggestion,
+    Race,
     RateEvent,
     RecommendationRow,
+    ReturnPlan,
     StrengthLog,
     User,
     WellnessDay,
@@ -85,6 +88,9 @@ USER_TABLES = (
     ChatMessage,
     AuditEvent,
     AuthToken,
+    Race,
+    ReturnPlan,
+    ProfileSuggestion,
 )
 
 

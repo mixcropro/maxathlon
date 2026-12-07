@@ -24,6 +24,22 @@
     <label><input type="checkbox" name="bony_point_tenderness"> Pinpoint pain on the bone</label>
     <label><input type="checkbox" name="worsens_with_impact"> Worse with impact (running/hopping)</label>
   </div>
+  {% if cycle_tracking %}
+  <h2>Cycle (private)</h2>
+  <label><input type="checkbox" name="period_started"> My period started today</label>
+  <div class="checks">{% for sy in cycle_symptoms %}<label><input type="checkbox" name="cycle_symptoms" value="{{ sy }}"> {{ sy.replace("_"," ") }}</label>{% endfor %}</div>
+  <label>How much do symptoms affect you today (0-10)? <input name="cycle_severity" type="number" min="0" max="10"></label>
+  <p class="small muted">Used like any other check-in signal: strong symptoms make today easier. Plans are not based on cycle phase.</p>
+  {% endif %}
+  {% if return_plan %}
+  <h2>Return to training</h2>
+  <label>How did your last return session feel? <select name="return_feedback">
+    <option value="">(no session yet)</option>
+    <option value="none">Fine: no symptoms / pain 0-2 during and this morning</option>
+    <option value="mild">Slight symptoms / pain 3-4, not worse</option>
+    <option value="worse">Worse: symptoms back or pain increased</option>
+    <option value="red_flag">Chest pain, palpitations, fainting or severe breathlessness</option></select></label>
+  {% endif %}
   <p class="small alert">Chest pain, fainting, severe breathlessness or sudden neurological symptoms: call your local emergency number. This app cannot monitor emergencies.</p>
   <div class="actions"><button>Save check-in</button></div>
 </form>

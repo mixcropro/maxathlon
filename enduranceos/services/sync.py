@@ -145,7 +145,11 @@ def sync_garmin(s: Session, user: User, today: date | None = None) -> SyncResult
                 user.id,
                 mapped.summary,
                 mapped.external_id,
-                {"garmin_type": mapped.type_key, "provider_tss": mapped.provider_tss},
+                {
+                    "garmin_type": mapped.type_key,
+                    "provider_tss": mapped.provider_tss,
+                    "event_type": mapped.event_type,
+                },
             )
             result.activities_new += outcome == "new"
             result.activities_linked += outcome == "linked"
@@ -226,7 +230,9 @@ def sync_user(s: Session, user: User) -> SyncResult:
         total.errors += r.errors
     from enduranceos.services.matching import match_recent
 
-    matched = match_recent(s, user.id, now_local_date(user))
+    today = now_local_date(user)
+    matched = match_recent(s, user.id, today)
+    _maybe_refresh_profile(s, user, today)
     user.last_sync_at = utcnow()
     user.last_sync_status = (
         total.text() + (f", {matched} workouts recognised" if matched else "")
@@ -246,6 +252,36 @@ def recently_synced(user: User) -> bool:
     if last.tzinfo is None:
         last = last.replace(tzinfo=utcnow().tzinfo)
     return utcnow() - last < MANUAL_SYNC_MIN_INTERVAL
+
+
+def _last_event(s: Session, user_id: int, action: str) -> datetime | None:
+    last = s.scalars(
+        select(AuditEvent.created_at)
+        .where(AuditEvent.user_id == user_id, AuditEvent.action == action)
+        .order_by(AuditEvent.id.desc())
+    ).first()
+    if last is not None and last.tzinfo is None:
+        last = last.replace(tzinfo=utcnow().tzinfo)
+    return last
+
+
+def _maybe_refresh_profile(s: Session, user: User, today: date) -> None:
+    """Daily: look for changed benchmarks/profile values; weekly: FTP from ride files."""
+    from enduranceos.services import profile_sources
+
+    now = utcnow()
+    last_check = _last_event(s, user.id, "profile_sources.checked")
+    if last_check is not None and now - last_check < timedelta(hours=24):
+        return
+    last_files = _last_event(s, user.id, "profile_sources.files_checked")
+    with_files = last_files is None or now - last_files > timedelta(days=7)
+    try:
+        profile_sources.refresh(s, user, today, include_files=with_files)
+    except Exception:  # noqa: BLE001 - a profile check must never break the sync itself
+        s.add(AuditEvent(user_id=user.id, action="profile_sources.error"))
+    s.add(AuditEvent(user_id=user.id, action="profile_sources.checked"))
+    if with_files:
+        s.add(AuditEvent(user_id=user.id, action="profile_sources.files_checked"))
 
 
 def sync_due(user: User, minutes: int = 30) -> bool:

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Profile from your data</h1>
+<p class="muted">Values found in your connected sources and your synced training. Nothing changes until you apply it (unless you switched on automatic benchmark updates in your profile).</p>
+<section class="card">
+  <p class="small">Sources: Garmin {{ "connected" if connected.garmin else "not connected" }} &middot; Intervals.icu {{ "connected" if connected.intervals else "not connected" }} &middot; your synced activities. (TrainingPeaks doesn't offer an API for personal use; its data usually comes from Garmin.)</p>
+  <form method="post" action="/profile/data/refresh" class="actions"><button>Check my data now</button></form>
+  <p class="small muted">Also checked automatically once a day during sync (ride files for FTP once a week).</p>
+</section>
+{% if rows %}
+<form method="post" action="/profile/data/apply" class="card">
+  <table><tr><th></th><th>What</th><th>Now</th><th>Found</th><th>From</th></tr>
+  {% for r in rows %}<tr><td><input type="checkbox" name="ids" value="{{ r.id }}" checked></td><td>{{ r.label }}</td><td>{{ r.current }}</td><td><b>{{ r.new }}</b>{% if r.note %}<div class="provenance">{{ r.note }}</div>{% endif %}</td><td class="small">{{ r.source }}</td></tr>{% endfor %}
+  </table>
+  <div class="actions"><button name="action" value="apply">Apply selected</button><button name="action" value="dismiss" class="secondary">Dismiss selected</button></div>
+</form>
+{% else %}<p class="card">No new values to review.</p>{% endif %}
+<p><a href="/onboarding">Edit your profile manually</a> (everything is optional and editable any time).</p>
+{% endblock %}

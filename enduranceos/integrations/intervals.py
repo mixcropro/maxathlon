@@ -164,6 +164,11 @@ class IntervalsClient:
             raise ProviderError(f"intervals.icu error {resp.status_code}")
         return resp.json()
 
+    def athlete(self) -> dict[str, Any]:
+        """Profile and per-sport settings (FTP, LTHR, max HR, threshold pace in m/s)."""
+        data = self._get("/api/v1/athlete/0", {})
+        return data if isinstance(data, dict) else {}
+
     def activities(self, oldest: date, newest: date) -> list[dict[str, Any]]:
         data = self._get(
             "/api/v1/athlete/0/activities",

@@ -26,7 +26,7 @@ OWASP Top 10 and common SaaS account risks. Each item lists the protection and w
 | Email header injection | Strict email format (no whitespace/newlines); stdlib email policy | `account.EMAIL_PATTERN` |
 | Secrets at rest | Garmin/Intervals/AI keys encrypted (Fernet, key from HKDF(APP_SECRET_KEY)); never returned to the browser; excluded from exports | `security.py`, `account.export_data` |
 | Missing production secret | App refuses to run in production without a 32+ char `APP_SECRET_KEY` | `security.app_secret` |
-| Malicious uploads | Size limit, magic-byte sniffing, defusedxml (no entity expansion), parser exceptions caught | `integrations/files.py`, `services/sync.py` |
+| Malicious uploads / downloads | Size limit, magic-byte sniffing, defusedxml (no entity expansion), parser exceptions caught; Garmin ZIP downloads: max 5 entries, size-capped, `.fit` only (zip-bomb safe) | `integrations/files.py`, `integrations/garmin.fit_from_zip`, `services/sync.py` |
 | Abuse / cost | Rate limits on sign-up, reset, verification emails; AI daily message cap; manual sync throttle (2 min) | `account.LIMITS`, `ai/coach.py`, `sync.recently_synced` |
 | Prompt injection via data | Activity names/notes/profile text marked as untrusted data; AI can only read and propose; changes need policy validation + athlete confirmation | `ai/coach.py`, `services/coaching.py` |
 | Invalid user input in settings | Enumerated values only (sex, diet, work type...), valid IANA time zones only | `web/pages.onboarding_save` |

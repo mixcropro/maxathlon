@@ -11,9 +11,11 @@ Garmin's Business program (each athlete connects via OAuth). See docs/SPEC_CONFL
 """
 
 import base64
+import io
 import json
 import math
 import time
+import zipfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -47,6 +49,28 @@ SPORTS = {
     "pilates": Sport.MOBILITY,
 }
 INDOOR = {"indoor_cycling", "virtual_ride", "treadmill_running", "virtual_run", "lap_swimming"}
+
+
+MAX_DOWNLOAD = 30 * 1024 * 1024
+
+
+def fit_from_zip(blob: bytes) -> bytes | None:
+    """Extract one .fit file with zip-bomb limits (few entries, bounded size)."""
+    if blob[8:12] == b".FIT":
+        return blob
+    try:
+        with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+            entries = archive.infolist()
+            if len(entries) > 5:
+                return None
+            for entry in entries:
+                if entry.filename.lower().endswith(".fit") and entry.file_size <= MAX_DOWNLOAD:
+                    with archive.open(entry) as fh:
+                        data = fh.read(MAX_DOWNLOAD + 1)
+                    return data if len(data) <= MAX_DOWNLOAD else None
+    except zipfile.BadZipFile:
+        return None
+    return None
 
 
 class GarminError(RuntimeError):
@@ -140,6 +164,30 @@ class GarminClient:
         )
         return list(data or [])
 
+    def settings(self) -> dict[str, Any]:
+        return dict(self.get("/userprofile-service/userprofile/settings") or {})
+
+    def heart_rate_zones(self) -> list[dict[str, Any]]:
+        return list(self.get("/biometric-service/heartRateZones/v2") or [])
+
+    def vo2max(self, start: date, end: date) -> list[dict[str, Any]]:
+        path = f"/metrics-service/metrics/maxmet/daily/{start.isoformat()}/{end.isoformat()}"
+        return list(self.get(path) or [])
+
+    def weights(self, start: date, end: date) -> dict[str, Any]:
+        path = f"/weight-service/weight/range/{start.isoformat()}/{end.isoformat()}"
+        return dict(self.get(path) or {})
+
+    def activity_fit(self, activity_id: str) -> bytes | None:
+        """Original activity file (Garmin returns a ZIP); returns the FIT bytes, safely."""
+        resp = self._http.get(
+            f"/download-service/files/activity/{int(activity_id)}",
+            headers={"Authorization": f"Bearer {self._ensure_token()}"},
+        )
+        if resp.status_code >= 400 or len(resp.content) > MAX_DOWNLOAD:
+            return None
+        return fit_from_zip(resp.content)
+
     def daily_summaries(self, start: date, end: date) -> list[dict[str, Any]]:
         data = self.get(
             "/usersummary-service/v2/dailysummaries",
@@ -172,6 +220,7 @@ class GarminActivity:
     external_id: str
     type_key: str
     provider_tss: float | None
+    event_type: str = ""  # e.g. "race" when the athlete marked it as a race
 
 
 def map_activity(raw: Mapping[str, Any]) -> GarminActivity | None:
@@ -198,7 +247,8 @@ def map_activity(raw: Mapping[str, Any]) -> GarminActivity | None:
         source="garmin",
         title=str(raw.get("activityName") or "")[:200],
     )
-    return GarminActivity(summary, str(ext), type_key, _num(raw.get("trainingStressScore")))
+    event = str((raw.get("eventType") or {}).get("typeKey") or "")
+    return GarminActivity(summary, str(ext), type_key, _num(raw.get("trainingStressScore")), event)
 
 
 @dataclass(slots=True)

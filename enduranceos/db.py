@@ -258,6 +258,51 @@ class RecommendationRow(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class Race(Base):
+    """Races in the season besides (or including) the goal race: priority A, B or C."""
+
+    __tablename__ = "races"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100), default="")
+    day: Mapped[date] = mapped_column(Date, index=True)
+    goal_type: Mapped[str] = mapped_column(String(32))  # GoalType value (distance/type)
+    priority: Mapped[str] = mapped_column(String(1))  # A | B | C
+    notes: Mapped[str] = mapped_column(String(300), default="")
+
+
+class ReturnPlan(Base):
+    """Graded return to training after illness or injury (one active at a time)."""
+
+    __tablename__ = "return_plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # illness | injury
+    area: Mapped[str] = mapped_column(String(32), default="")
+    days_off: Mapped[int] = mapped_column(Integer, default=3)
+    stage: Mapped[int] = mapped_column(Integer, default=1)
+    stage_started: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16), default="active")  # active | done | stopped
+    history: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ProfileSuggestion(Base):
+    """A value found in Garmin/Intervals/your history that could update your profile."""
+
+    __tablename__ = "profile_suggestions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    field: Mapped[str] = mapped_column(String(48))  # profile field name or "anchor:<type>"
+    value: Mapped[dict[str, Any]] = mapped_column(JSON)  # {"value": ..., "display": "..."}
+    source: Mapped[str] = mapped_column(String(48))
+    note: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending"
+    )  # pending | applied | dismissed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
     id: Mapped[int] = mapped_column(primary_key=True)
