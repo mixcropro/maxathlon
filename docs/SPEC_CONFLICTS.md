@@ -29,3 +29,11 @@ _Needs owner decision_ must be confirmed before the affected epic is implemented
 | G4 | Anchors not estimated from data/races. | Anchor estimators (VDOT/threshold pace from race, FTP from 20-min test, CSS from 400/200) produce `estimated` anchors pending athlete confirmation. | Accepted |
 | G5 | Garmin value arrives late (Epic 5–6). | Personal fast-track: Intervals.icu (syncs from Garmin) + FIT upload moved earlier. | Accepted |
 | G6 | No single-session run spike or evidence ledger. | See `docs/research/EVIDENCE_LEDGER.md` (EV-05 etc.). | Accepted |
+
+## Integration findings (researched 2026-12-07)
+
+| # | Finding | Source | Decision |
+|---|---|---|---|
+| I1 | Intervals.icu (9 Oct 2026): Garmin's updated terms mean Intervals.icu "will likely have to block access to Garmin data via the API soon"; (14 Oct 2026) Garmin is reopening its Connect Developer Program with "an easier path for individuals". | forum.intervals.icu/t/api-access-to-intervals-icu/609 | Intervals.icu is **not** a guaranteed Garmin data path. Priority: (1) FIT export/upload works today; (2) Intervals.icu adapter for non-Garmin and still-permitted data; (3) re-evaluate the official Garmin individual path when published. Provenance records `upstream_provider`. |
+| I2 | Intervals.icu API: Basic auth `API_KEY:<key>` for personal use, OAuth for multi-user; athlete id `0` = self; rate limits (API key 5000/day, 2500/15 min) with `Retry-After` on 429; Cloudflare may block default library user agents. | Same thread; OpenAPI at intervals.icu/api/v1/docs (v3.0.1) | Adapter uses a fixed base URL, explicit user agent, honours `Retry-After`, and never logs the key. |
+| I3 | Intervals.icu subjective wellness fields (`sleepQuality`, `fatigue`, `soreness`, `stress`, `mood`, `motivation`) are integers 1–4 (some 0–4). The direction/labels could only be found in a 2020 design post; current semantics are unverified. | OpenAPI schema; forum thread 1504 (2020) | Imported **raw** with `scale_unverified`; not fed into readiness. Readiness uses EnduranceOS check-ins (known direction). Objective fields used: `hrv` (rMSSD, ms → ln), `restingHR`, `sleepSecs`. |
