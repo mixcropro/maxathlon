@@ -1,0 +1,342 @@
+{
+  "schemaVersion": "1.0",
+  "review": { "status": "draft", "reviewer": "REPLACE_WITH_QUALIFIED_S_AND_C_REVIEWER" },
+  "templates": [
+    {
+      "key": "hybrid_full_body_a_lower_heavy",
+      "version": "0.1.0",
+      "name": "Hybrid Full Body A — Lower-body strength emphasis",
+      "purpose": "max_strength_lower_with_upper_maintenance",
+      "levels": ["intermediate", "advanced"],
+      "estimatedMinutes": 60,
+      "slots": [
+        {
+          "role": "power",
+          "patterns": ["plyometric"],
+          "preferred": ["box_jump", "kettlebell_swing"],
+          "sets": 3,
+          "reps": [3, 5],
+          "rir": [3, 4],
+          "restSeconds": [90, 120]
+        },
+        {
+          "role": "primary",
+          "patterns": ["squat"],
+          "preferred": [
+            "back_squat",
+            "front_squat",
+            "trap_bar_deadlift",
+            "leg_press",
+            "goblet_squat"
+          ],
+          "sets": 4,
+          "reps": [4, 6],
+          "rir": [2, 3],
+          "restSeconds": [150, 210]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["hinge"],
+          "preferred": ["romanian_deadlift", "dumbbell_rdl"],
+          "sets": 3,
+          "reps": [6, 8],
+          "rir": [2, 3],
+          "restSeconds": [120, 180]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_pull"],
+          "preferred": ["one_arm_dumbbell_row", "cable_row", "band_row"],
+          "sets": 3,
+          "reps": [8, 10],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["calf_ankle"],
+          "preferred": ["seated_calf_raise", "standing_calf_raise"],
+          "sets": 3,
+          "reps": [10, 15],
+          "rir": [1, 3],
+          "restSeconds": [45, 75]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["anti_rotation", "core_stabilization"],
+          "preferred": ["pallof_press", "side_plank"],
+          "sets": 2,
+          "reps": [8, 12],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    },
+    {
+      "key": "hybrid_full_body_b_upper_heavy",
+      "version": "0.1.0",
+      "name": "Hybrid Full Body B — Upper-body strength, unilateral legs",
+      "purpose": "max_strength_upper_with_single_leg_durability",
+      "levels": ["intermediate", "advanced"],
+      "estimatedMinutes": 55,
+      "slots": [
+        {
+          "role": "primary",
+          "patterns": ["horizontal_push"],
+          "preferred": ["bench_press", "dumbbell_bench_press", "machine_chest_press", "push_up"],
+          "sets": 4,
+          "reps": [4, 6],
+          "rir": [2, 3],
+          "restSeconds": [150, 180]
+        },
+        {
+          "role": "primary",
+          "patterns": ["vertical_pull"],
+          "preferred": ["pull_up", "lat_pulldown", "assisted_pull_up"],
+          "sets": 4,
+          "reps": [5, 8],
+          "rir": [2, 3],
+          "restSeconds": [120, 180]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["lunge"],
+          "preferred": ["reverse_lunge", "step_up", "bulgarian_split_squat"],
+          "sets": 2,
+          "reps": [8, 10],
+          "rir": [3, 4],
+          "restSeconds": [90, 120]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["vertical_push"],
+          "preferred": ["half_kneeling_press", "dumbbell_overhead_press"],
+          "sets": 2,
+          "reps": [8, 10],
+          "rir": [2, 3],
+          "restSeconds": [90, 120]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["shoulder_scapular"],
+          "preferred": ["face_pull", "band_external_rotation", "y_t_w_raise"],
+          "sets": 2,
+          "reps": [12, 15],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["calf_ankle"],
+          "preferred": ["single_leg_calf_raise", "standing_calf_raise"],
+          "sets": 2,
+          "reps": [10, 15],
+          "rir": [1, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    },
+    {
+      "key": "hybrid_full_body_c_moderate",
+      "version": "0.1.0",
+      "name": "Hybrid Full Body C — Moderate full body and carries",
+      "purpose": "general_strength_moderate",
+      "levels": ["intermediate", "advanced"],
+      "estimatedMinutes": 50,
+      "slots": [
+        {
+          "role": "primary",
+          "patterns": ["hinge"],
+          "preferred": ["trap_bar_deadlift", "deadlift", "hip_thrust", "dumbbell_rdl"],
+          "sets": 3,
+          "reps": [5, 6],
+          "rir": [3, 4],
+          "restSeconds": [150, 180]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_pull"],
+          "preferred": ["barbell_row", "one_arm_dumbbell_row", "cable_row"],
+          "sets": 3,
+          "reps": [6, 10],
+          "rir": [2, 3],
+          "restSeconds": [90, 120]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_push"],
+          "preferred": ["dumbbell_bench_press", "push_up"],
+          "sets": 2,
+          "reps": [8, 12],
+          "rir": [2, 3],
+          "restSeconds": [90, 120]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["carry"],
+          "preferred": ["farmer_carry", "suitcase_carry"],
+          "sets": 3,
+          "reps": [1, 1],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["core_stabilization"],
+          "preferred": ["dead_bug", "front_plank"],
+          "sets": 2,
+          "reps": [8, 12],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    },
+    {
+      "key": "novice_full_body_a",
+      "version": "0.1.0",
+      "name": "Novice Full Body A",
+      "purpose": "general_strength_technique",
+      "levels": ["beginner"],
+      "estimatedMinutes": 45,
+      "slots": [
+        {
+          "role": "primary",
+          "patterns": ["squat"],
+          "preferred": ["goblet_squat", "bodyweight_squat"],
+          "sets": 3,
+          "reps": [6, 8],
+          "rir": [2, 4],
+          "restSeconds": [120, 180]
+        },
+        {
+          "role": "primary",
+          "patterns": ["hinge"],
+          "preferred": ["dumbbell_rdl", "glute_bridge"],
+          "sets": 2,
+          "reps": [6, 10],
+          "rir": [2, 4],
+          "restSeconds": [120, 180]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_push"],
+          "preferred": ["incline_pushup", "push_up"],
+          "sets": 2,
+          "reps": [6, 12],
+          "rir": [2, 4],
+          "restSeconds": [60, 120]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_pull"],
+          "preferred": ["band_row", "one_arm_dumbbell_row"],
+          "sets": 2,
+          "reps": [8, 12],
+          "rir": [2, 4],
+          "restSeconds": [60, 120]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["calf_ankle"],
+          "preferred": ["standing_calf_raise"],
+          "sets": 2,
+          "reps": [10, 15],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    },
+    {
+      "key": "maintenance_short",
+      "version": "0.1.0",
+      "name": "Short Maintenance (25-30 min)",
+      "purpose": "in_season_strength_maintenance",
+      "levels": ["beginner", "intermediate", "advanced"],
+      "estimatedMinutes": 30,
+      "slots": [
+        {
+          "role": "primary",
+          "patterns": ["squat", "hinge"],
+          "preferred": ["trap_bar_deadlift", "back_squat", "goblet_squat"],
+          "sets": 2,
+          "reps": [3, 5],
+          "rir": [3, 4],
+          "restSeconds": [120, 180]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_pull"],
+          "preferred": ["one_arm_dumbbell_row", "band_row"],
+          "sets": 2,
+          "reps": [6, 8],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["calf_ankle"],
+          "preferred": ["standing_calf_raise"],
+          "sets": 2,
+          "reps": [10, 12],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    },
+    {
+      "key": "travel_no_gym",
+      "version": "0.1.0",
+      "name": "Travel / No Gym",
+      "purpose": "general_strength_bodyweight",
+      "levels": ["beginner", "intermediate", "advanced"],
+      "estimatedMinutes": 30,
+      "slots": [
+        {
+          "role": "primary",
+          "patterns": ["lunge"],
+          "preferred": ["reverse_lunge", "step_up"],
+          "sets": 3,
+          "reps": [8, 12],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["horizontal_push"],
+          "preferred": ["push_up", "incline_pushup"],
+          "sets": 3,
+          "reps": [8, 15],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "secondary",
+          "patterns": ["hinge"],
+          "preferred": ["glute_bridge", "single_leg_rdl"],
+          "sets": 3,
+          "reps": [10, 15],
+          "rir": [2, 3],
+          "restSeconds": [60, 90]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["core_stabilization"],
+          "preferred": ["dead_bug", "side_plank"],
+          "sets": 2,
+          "reps": [8, 12],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        },
+        {
+          "role": "accessory",
+          "patterns": ["calf_ankle"],
+          "preferred": ["single_leg_calf_raise"],
+          "sets": 2,
+          "reps": [10, 15],
+          "rir": [2, 3],
+          "restSeconds": [45, 60]
+        }
+      ]
+    }
+  ]
+}
