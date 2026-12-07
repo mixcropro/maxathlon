@@ -9,14 +9,17 @@
     <label>Email <input name="email" type="email" required autocomplete="email"></label>
     <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
     <div class="actions"><button>Log in</button></div>
+    <p class="small"><a href="/forgot-password">Forgot your password?</a></p>
   </form>
   <form method="post" action="/register" class="card stack">
     <h2>Create account</h2>
     <label>Email <input name="email" type="email" required autocomplete="email"></label>
     <label>Password (10+ characters) <input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
     {% if invite %}<label>Invite code <input name="invite" required></label>{% endif %}
+    <label class="small"><input type="checkbox" name="adult" value="yes" required> I am 18 or older.</label>
     <label class="small"><input type="checkbox" name="consent" value="yes" required> I understand EnduranceOS gives training guidance, not medical advice, and I agree that it stores and processes my training and health data (e.g. heart rate, sleep, check-ins) to coach me. I can export or delete everything at any time.</label>
     <div class="actions"><button>Create account</button></div>
+    <p class="small muted">We'll email you a link to confirm your address.</p>
     <p class="small muted">Your data stays in your account. This app gives training guidance, not medical advice.</p>
   </form>
 </div>

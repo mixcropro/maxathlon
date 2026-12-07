@@ -39,12 +39,57 @@ class DayForm(BaseModel):
 class ProfileForm(BaseModel):
     """Everything collected at onboarding. Optional fields are fine for beginners."""
 
+    # --- about you
     name: str = ""
     birth_year: int | None = None
+    sex: str = (
+        "prefer_not"  # female | male | other | prefer_not (context only; plans aren't sex-based)
+    )
     weight_kg: float | None = None
     height_cm: float | None = None
+    resting_hr_bpm: float | None = None
     timezone: str = "UTC"
     units: str = "metric"
+    # --- health screening (pre-exercise questions; any "yes" = doctor check before hard training)
+    screening: list[str] = Field(default_factory=list)
+    medical_clearance: bool = False  # a clinician has cleared me for hard training
+    hr_medication: bool = False  # e.g. beta-blockers: heart-rate targets become unreliable
+    current_pain_areas: list[str] = Field(default_factory=list)  # e.g. ["knee", "ankle_achilles"]
+    injury_history_areas: list[str] = Field(default_factory=list)
+    # --- lifestyle / recovery
+    sleep_hours: float | None = None
+    work_type: str = "desk"  # desk | standing | physical | shift
+    life_stress: int = 2  # 1 low .. 5 very high
+    travel: str = "rarely"  # rarely | monthly | weekly
+    # --- nutrition
+    diet: str = "omnivore"  # omnivore | vegetarian | vegan | other
+    allergies: str = ""
+    gi_sensitive: bool = False
+    caffeine: str = "some"  # none | some | daily
+    practised_carbs_g_per_h: int = 30
+    salty_sweater: bool = False
+    body_goal: str = "maintain"  # maintain | gain_muscle | reduce
+    # --- cycle health (optional, only if it applies to you)
+    cycle_tracking: bool = False
+    cycle_regular: str = "not_applicable"  # yes | no | not_applicable
+    # --- experience history
+    years_swim: float = 0
+    years_bike: float = 0
+    years_run: float = 0
+    years_strength: float = 0
+    past_races: str = ""
+    swim_continuous_m: int = 0
+    open_water_experience: bool = False
+    run_weekly_km: float = 0
+    # --- strength numbers (optional; best recent sets you're confident in)
+    squat_5rm_kg: float | None = None
+    deadlift_5rm_kg: float | None = None
+    bench_5rm_kg: float | None = None
+    # --- preferences and coaching style
+    preferred_long_day: int | None = 5
+    why: str = ""  # what drives you (used by the coach to keep you motivated)
+    coach_tone: str = "supportive"  # supportive | direct
+    detail_level: str = "short"  # short | detailed
     # experience (per discipline) and goals
     swim_level: Level = Level.BEGINNER
     bike_level: Level = Level.BEGINNER
@@ -87,6 +132,80 @@ class ProfileForm(BaseModel):
     css_200: str = ""
 
 
+SCREENING_QUESTIONS = {
+    "heart_condition": "A doctor has said I have a heart condition or high blood pressure.",
+    "chest_pain": "I get chest pain or pressure at rest, in daily life or during exercise.",
+    "dizziness": "I've lost balance from dizziness or lost consciousness in the last 12 months.",
+    "chronic_condition": "I have another chronic condition (e.g. diabetes, lung, kidney disease) "
+    "that isn't well controlled.",
+    "medication_chronic": "I take medication for a chronic medical condition.",
+    "bone_joint": "I have a bone, joint or soft-tissue problem that gets worse with activity.",
+    "pregnancy": "I'm pregnant or gave birth in the last 6 months.",
+    "told_supervised": "A doctor has told me to only exercise under medical supervision.",
+}
+BODY_AREAS_FORM = (
+    "knee",
+    "hip",
+    "lower_back",
+    "hamstring",
+    "calf",
+    "ankle_achilles",
+    "foot",
+    "shin",
+    "shoulder",
+    "elbow",
+    "wrist",
+    "neck",
+)
+
+
+def age(f: ProfileForm, today: date | None = None) -> int | None:
+    return (today or utc_today()).year - f.birth_year if f.birth_year else None
+
+
+def needs_clearance(f: ProfileForm) -> bool:
+    """Any screening 'yes' -> recommend a doctor's check before high-intensity training."""
+    return bool(f.screening) and not f.medical_clearance
+
+
+def estimated_max_hr(f: ProfileForm) -> float | None:
+    """Tanaka et al. (2001): 208 - 0.7 x age. Population estimate with wide individual error."""
+    years = age(f)
+    return 208 - 0.7 * years if years else None
+
+
+def coaching_flags(f: ProfileForm) -> list[str]:
+    """What the coaching team needs you to know from your profile (shown on the dashboard)."""
+    flags = []
+    if needs_clearance(f):
+        flags.append(
+            "Your health screening suggests a check with your doctor before hard training. "
+            "Until you confirm clearance in your profile, the plan uses easy/steady sessions only."
+        )
+    if f.current_pain_areas:
+        flags.append(
+            "You reported current pain ("
+            + ", ".join(a.replace("_", " ") for a in f.current_pain_areas)
+            + "). Training avoids loading it; get it assessed if it persists beyond 1-2 weeks."
+        )
+    if f.hr_medication:
+        flags.append(
+            "Your medication can change heart rate, so heart-rate targets aren't used; "
+            "power, pace and perceived effort are used instead."
+        )
+    if f.cycle_regular == "no":
+        flags.append(
+            "Irregular or missing periods can be a sign of under-fuelling (REDs). Please "
+            "discuss it with a sports doctor or dietitian; don't reduce food to train more."
+        )
+    if f.body_goal == "reduce":
+        flags.append(
+            "Body-composition change is best done in lighter training phases with a "
+            "registered dietitian; the app never prescribes calorie deficits on hard days."
+        )
+    return flags
+
+
 def latest_profile(s: Session, user_id: int) -> ProfileForm | None:
     row = s.scalars(
         select(Profile).where(Profile.user_id == user_id).order_by(Profile.version.desc()).limit(1)
@@ -113,6 +232,13 @@ def _save_anchors_from_form(s: Session, user_id: int, f: ProfileForm) -> None:
     today = utc_today()
 
     def add(kind: str, value: float, method: str, provenance: str, note: str = "") -> None:
+        latest = s.scalars(
+            select(Anchor)
+            .where(Anchor.user_id == user_id, Anchor.type == kind)
+            .order_by(Anchor.id.desc())
+        ).first()
+        if latest is not None and abs(latest.value - value) < 1e-6 and latest.method == method:
+            return  # unchanged: keep the original date/provenance
         s.add(
             Anchor(
                 user_id=user_id,
@@ -136,6 +262,14 @@ def _save_anchors_from_form(s: Session, user_id: int, f: ProfileForm) -> None:
         add("bike_lthr", f.lthr_bpm * 0.95, "estimate", "estimated", "bike LTHR ~ 95% of run LTHR")
     if f.max_hr_bpm:
         add("max_hr", f.max_hr_bpm, "self_reported", "athlete_reported")
+    elif (estimate := estimated_max_hr(f)) is not None:
+        add(
+            "max_hr",
+            estimate,
+            "estimate",
+            "estimated",
+            "208 - 0.7 x age (Tanaka); individual error is large",
+        )
     if f.race_distance_km and f.race_time:
         try:
             vdot, thr = estimate_run_anchors_from_race(
@@ -168,11 +302,16 @@ def to_athlete(user_id: int, f: ProfileForm) -> AthleteProfile:
         if d.evening_min > 0:
             windows.append(Window(time(18, 0), d.evening_min, locs))
         availability.append(DayAvailability(i, tuple(windows)))
-    masters = bool(f.birth_year and utc_today().year - f.birth_year >= 50)
+    years = age(f)
+    masters = bool(years and years >= 50)
     return AthleteProfile(
         athlete_id=str(user_id),
         timezone=f.timezone,
-        levels={Sport.SWIM: f.swim_level, Sport.BIKE: f.bike_level, Sport.RUN: f.run_level},
+        levels={
+            Sport.SWIM: f.swim_level if f.can_swim_continuously else Level.BEGINNER,
+            Sport.BIKE: f.bike_level,
+            Sport.RUN: f.run_level,
+        },
         strength_experience=f.strength_experience,
         goal=Goal(f.goal_type, f.event_date, "A", f.event_name),
         availability=tuple(availability),
@@ -202,6 +341,14 @@ def to_athlete(user_id: int, f: ProfileForm) -> AthleteProfile:
         preferred_rest_days=frozenset(f.rest_days),
         strength_sessions_per_week=f.strength_sessions,
         masters=masters,
+        intensity_cleared=not needs_clearance(f),
+        restricted_areas=frozenset(f.current_pain_areas),
+        preferred_long_day=f.preferred_long_day,
+        conservative_progression=(
+            (f.sleep_hours is not None and f.sleep_hours < 7)
+            or f.life_stress >= 4
+            or f.work_type == "shift"
+        ),
     )
 
 

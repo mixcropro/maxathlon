@@ -6,7 +6,7 @@ than squeezed into unsafe slots.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from enduranceos.domain.activity import Sport
@@ -20,6 +20,7 @@ from enduranceos.domain.athlete import (
 )
 from enduranceos.domain.plan.periodization import PlanWeek, sport_split
 from enduranceos.domain.plan.validators import (
+    LOWER_LIMB_AREAS,
     SPORT_LOCATIONS,
     ValidationContext,
     Violation,
@@ -124,8 +125,10 @@ def _strength_templates(profile: AthleteProfile, week: PlanWeek, n: int) -> list
 
 
 def _quality_kind(
-    sport: Sport, phase: Phase, level: Level, short_course: bool
+    sport: Sport, phase: Phase, level: Level, short_course: bool, cleared: bool = True
 ) -> SessionKind | None:
+    if not cleared:
+        return None  # health screening: no intensity until a clinician clears it
     if phase in (Phase.RECOVERY, Phase.TRANSITION):
         return None
     if level == Level.BEGINNER:
@@ -190,7 +193,7 @@ def _sport_sessions(
         if long_min >= LONG_MIN[sport]:
             kinds.append((SessionKind.LONG, long_min, True))
             remaining -= long_min
-    q = _quality_kind(sport, week.phase, level, short_course)
+    q = _quality_kind(sport, week.phase, level, short_course, profile.intensity_cleared)
     if sport == Sport.SWIM and level == Level.BEGINNER:
         q = SessionKind.TECHNIQUE
     slots_left = n - len(kinds)
@@ -220,6 +223,11 @@ def compose_week(profile: AthleteProfile, week: PlanWeek) -> tuple[list[SessionS
     tri = profile.goal.type in TRIATHLON_GOALS
     short_course = profile.goal.type.value in ("sprint_triathlon", "olympic_triathlon")
     split = sport_split(profile.goal.type)
+    if profile.restricted_areas & LOWER_LIMB_AREAS and Sport.RUN in split:
+        split[Sport.BIKE] = split.get(Sport.BIKE, 0) + split.pop(Sport.RUN)
+        codes.append("PLAN_RUNS_PAUSED_FOR_PAIN")
+    if not profile.intensity_cleared:
+        codes.append("PLAN_INTENSITY_HELD_FOR_CLEARANCE")
     if tri and profile.level(Sport.SWIM) == Level.BEGINNER:
         split[Sport.SWIM] += 0.05
         split[Sport.BIKE] -= 0.05
@@ -329,6 +337,7 @@ class _Slot:
 class _State:
     slots: list[_Slot]
     rest_days: frozenset[int] = frozenset()
+    preferred_long_day: int | None = None
     placed: list[PlannedSession] = field(default_factory=list)
     codes: list[str] = field(default_factory=list)
 
@@ -402,6 +411,8 @@ def _soft_score(
     weekend = day.weekday() in (5, 6)
     if spec.kind in (SessionKind.LONG, SessionKind.BRICK):
         score += 20 if weekend else 0
+        if state.preferred_long_day is not None and day.weekday() == state.preferred_long_day:
+            score += 15
     elif weekend and spec.key:
         score -= 5
     score -= 8 * soft_conflicts
@@ -535,7 +546,7 @@ def build_week(
         for i in range(7)
         for w in profile.day((week.start + timedelta(days=i)).weekday()).windows
     ]
-    state = _State(slots, choose_rest_days(profile))
+    state = _State(slots, choose_rest_days(profile), profile.preferred_long_day)
     if not profile.preferred_rest_days:
         codes.append("PLAN_AUTO_RECOVERY_DAY")
     max_skill = {
@@ -544,9 +555,11 @@ def build_week(
         StrengthExperience.INTERMEDIATE: 2,
         StrengthExperience.ADVANCED: 3,
     }[profile.strength_experience]
+    restricted = ctx.restricted_areas | profile.restricted_areas
+    ctx = replace(ctx, restricted_areas=restricted)
     sub_ctx = SubstitutionContext(
         equipment=profile.equipment,
-        restricted_areas=ctx.restricted_areas,
+        restricted_areas=restricted,
         max_skill=max_skill,
         familiar=familiar_exercises,
     )

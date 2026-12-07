@@ -215,6 +215,60 @@ def link(user_id: UserId, activity_id: int, workout_id: int = Form(...)) -> Resp
 def sync_now(user_id: UserId, to: str = Form("/")) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
+        if sync.recently_synced(user):
+            return back(to, "Synced moments ago; try again in a couple of minutes.")
         result = sync.sync_user(s, user)
-    target = to if to.startswith("/") and not to.startswith("//") else "/"
-    return back(target, f"Synced: {result.text()}")
+    return back(to, f"Synced: {result.text()}")  # back() only allows same-site paths
+
+
+# ------------------------------------------------------------------ field tests
+
+
+@router.post("/tests/schedule")
+def schedule_test(user_id: UserId, sport: str = Form(...)) -> Response:
+    from enduranceos.services import testing
+
+    if sport not in ("bike", "run", "swim"):
+        return back("/", "Unknown test.")
+    with db.session() as s:
+        user = load_user(s, user_id)
+        w, warnings = testing.schedule(s, user, Sport(sport), sync.now_local_date(user))
+        note = " Coach check: " + " ".join(warnings) if warnings else ""
+        return back(f"/workout/{w.id}", f"Test scheduled for {w.local_date:%A}.{note}")
+
+
+@router.post("/workout/{workout_id}/test-result")
+def test_result(
+    user_id: UserId,
+    workout_id: int,
+    avg_power_w: str = Form(""),
+    distance_km: str = Form(""),
+    avg_hr_last20: str = Form(""),
+    swim_400: str = Form(""),
+    swim_200: str = Form(""),
+) -> Response:
+    from enduranceos.services import testing
+
+    def number(text: str) -> float | None:
+        try:
+            return float(text.replace(",", ".")) if text.strip() else None
+        except ValueError:
+            return None
+
+    with db.session() as s:
+        user = load_user(s, user_id)
+        w = plan.get_workout(s, user.id, workout_id)
+        if w is None or w.kind != "test":
+            return back("/", "Test not found.")
+        msg = testing.record_result(
+            s,
+            user,
+            w,
+            avg_power_w=number(avg_power_w),
+            distance_km=number(distance_km),
+            avg_hr_last20=number(avg_hr_last20),
+            swim_400=swim_400.strip()[:10],
+            swim_200=swim_200.strip()[:10],
+            today=sync.now_local_date(user),
+        )
+        return back(f"/workout/{workout_id}", msg)

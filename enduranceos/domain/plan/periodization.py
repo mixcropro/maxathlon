@@ -126,6 +126,9 @@ def periodize(profile: AthleteProfile, start: date) -> Periodization:
     level = profile.overall_level
     meso = 3 if level == Level.BEGINNER or profile.masters else 4
     cap = PROGRESSION_CAP[level] * (0.8 if profile.masters else 1.0)
+    if profile.conservative_progression:
+        cap *= 0.8
+        codes.append("PLAN_CONSERVATIVE_LIFESTYLE")
 
     start_hours = max(MIN_WEEKLY_HOURS, profile.capacity.total_hours)
     available = profile.available_hours

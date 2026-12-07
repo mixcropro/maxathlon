@@ -274,3 +274,50 @@ def reds_check(signs: frozenset[str]) -> str | None:
         "assess that. Please talk to a sports doctor or sports dietitian; meanwhile, do not "
         "cut food intake to train more."
     )
+
+
+def personal_notes(
+    *,
+    diet: str = "omnivore",
+    allergies: str = "",
+    gi_sensitive: bool = False,
+    salty_sweater: bool = False,
+    caffeine: str = "some",
+    body_goal: str = "maintain",
+) -> list[str]:
+    """Individual considerations the nutrition coach adds to general ranges."""
+    notes = []
+    if diet == "vegan":
+        notes.append(
+            "Vegan: combine protein sources (legumes, soy, grains) and aim for the upper end of "
+            "the protein range; B12 needs a reliable source; iron, calcium, iodine, omega-3 and "
+            "vitamin D are worth checking with a dietitian."
+        )
+    elif diet == "vegetarian":
+        notes.append(
+            "Vegetarian: include dairy/eggs/soy/legumes in each meal for protein; "
+            "iron and B12 status are worth checking with your doctor."
+        )
+    if allergies.strip():
+        notes.append("Allergies/intolerances noted: check every sports product's ingredients.")
+    if gi_sensitive:
+        notes.append(
+            "Sensitive stomach: build in-session carbohydrate slowly (gut training), try "
+            "lower-fibre/lower-fat pre-session meals, and test products in training."
+        )
+    if salty_sweater:
+        notes.append(
+            "Salty sweater: in long or hot sessions use the upper end of your sodium plan "
+            "(a sweat test can personalise it)."
+        )
+    if caffeine == "none":
+        notes.append(
+            "You don't use caffeine: don't start on race day; test it in training first "
+            "if you want to use it."
+        )
+    if body_goal == "reduce":
+        notes.append(
+            "Weight goals: keep carbohydrate around hard/long sessions; small changes in "
+            "easy phases only, ideally guided by a registered dietitian."
+        )
+    return notes

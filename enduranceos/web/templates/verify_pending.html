@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Confirm your email</h1>
+<section class="card">
+  <p>We sent a confirmation link to <b>{{ email }}</b>. Open it to start using EnduranceOS. Check spam if you can't find it.</p>
+  <form method="post" action="/verify-resend" class="actions"><button class="secondary">Send the link again</button></form>
+  <form method="post" action="/logout" class="actions"><button class="link">Use a different account</button></form>
+</section>
+{% endblock %}

@@ -8,6 +8,7 @@
   <div class="metric"><span class="small muted">Per meal</span><b>{{ n.per_meal }}</b></div></div>
   {% if not n.mass_known %}<p class="small muted">Add your weight in your profile to see grams instead of g/kg.</p>{% endif %}
   <ul class="small">{% for x in n.notes %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% if n.personal %}<h3>For you</h3><ul class="small">{% for x in n.personal %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
   <p class="provenance">General sports-nutrition ranges (ACSM 2016, ISSN 2017). Not medical nutrition therapy.</p>
 </section>
 {% for sfuel in n.sessions %}<section class="card"><h2>{{ sfuel.title }}</h2>

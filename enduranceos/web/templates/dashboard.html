@@ -16,6 +16,12 @@
   {% endif %}
 </section>
 
+{% for f in flags %}<p class="card alert small">{{ f }}</p>{% endfor %}
+{% if tests %}<section class="card"><h2>Coach suggests a field test</h2>
+  {% for t in tests %}<form method="post" action="/tests/schedule" class="actions"><input type="hidden" name="sport" value="{{ t.sport.value }}">
+    <span class="small">{{ t.text }}</span><button class="secondary">Schedule it</button></form>{% endfor %}
+</section>{% endif %}
+
 {% for r, e in pending %}
 <section class="card">
   <h2>Suggestion waiting for you</h2>

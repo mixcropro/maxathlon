@@ -162,12 +162,16 @@ def anchors(s: Session, user_id: int, today: date | None = None) -> CurrentAncho
     def pick(t: AnchorType) -> DomainAnchor | None:
         return select_anchor(pool, t, today)
 
+    from enduranceos.services.profile import latest_profile
+
+    form = latest_profile(s, user_id)
+    hr_ok = not (form and form.hr_medication)  # e.g. beta-blockers: HR targets unreliable
     return CurrentAnchors(
         pick(AnchorType.FTP),
         pick(AnchorType.RUN_THRESHOLD_SPEED),
         pick(AnchorType.CSS),
-        pick(AnchorType.RUN_LTHR),
-        pick(AnchorType.BIKE_LTHR),
+        pick(AnchorType.RUN_LTHR) if hr_ok else None,
+        pick(AnchorType.BIKE_LTHR) if hr_ok else None,
         pick(AnchorType.VDOT),
     )
 

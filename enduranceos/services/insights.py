@@ -29,6 +29,7 @@ class Progress:
     efficiency: list[dict[str, Any]] = field(default_factory=list)
     observations: list[str] = field(default_factory=list)
     compliance: str = "-"
+    zones: list[dict[str, Any]] = field(default_factory=list)
 
 
 def progress(s: Session, user: User, today: date) -> Progress:
@@ -104,6 +105,7 @@ def progress(s: Session, user: User, today: date) -> Progress:
         o.text + f" ({o.evidence}; confidence {o.confidence})"
         for o in response_profile(acts, data.wellness(s, user.id).hrv_ln_rmssd, today)
     ]
+    out.zones = zones(s, user, today)
     recent = list(
         s.scalars(
             select(Workout).where(
@@ -211,7 +213,18 @@ def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
                 "hydration": f.hydration,
             }
         )
+    personal = []
+    if form:
+        personal = nutrition.personal_notes(
+            diet=form.diet,
+            allergies=form.allergies,
+            gi_sensitive=form.gi_sensitive,
+            salty_sweater=form.salty_sweater,
+            caffeine=form.caffeine,
+            body_goal=form.body_goal,
+        )
     return {
+        "personal": personal,
         "load": plan.load.value,
         "carbs": plan.carbs.text(),
         "protein": plan.protein.text(),
@@ -244,7 +257,11 @@ def race_prep(s: Session, user: User, today: date) -> dict[str, Any] | None:
     bike_h = bike_m / 1000 / 30  # rough planning assumption; refine with your race-effort speed
     run_h = run_m / 1000 * 6 / 60
     fuel = nutrition.race_fuel_plan(
-        bike_hours=bike_h, run_hours=run_h, body_mass_kg=form.weight_kg, practised_g_per_h=60
+        bike_hours=bike_h,
+        run_hours=run_h,
+        body_mass_kg=form.weight_kg,
+        practised_g_per_h=form.practised_carbs_g_per_h,  # what you've trained your gut for
+        hot=False,
     )
     return {
         "name": form.event_name or distance.value,
@@ -258,3 +275,86 @@ def race_prep(s: Session, user: User, today: date) -> dict[str, Any] | None:
         "contingencies": race.CONTINGENCIES,
         "fuel": fuel,
     }
+
+
+def zones(s: Session, user: User, today: date) -> list[dict[str, Any]]:
+    """Training zones from current benchmarks, each labelled with where it comes from."""
+    from enduranceos.domain.anchors import POWER_ZONES_7, RUN_HR_ZONES_LTHR
+
+    cur = data.anchors(s, user.id, today)
+    out: list[dict[str, Any]] = []
+    if cur.ftp:
+        rows = [
+            (label, f"{lo:.0f}-{hi:.0f} W" if hi else f"{lo:.0f}+ W")
+            for label, lo, hi in POWER_ZONES_7.bounds(cur.ftp.value)
+        ]
+        out.append(
+            {
+                "name": f"Bike power (FTP {cur.ftp.value:.0f} W)",
+                "rows": rows,
+                "source": f"{cur.ftp.method}, {cur.ftp.measured_on}",
+            }
+        )
+    if cur.run_lthr:
+        rows = [
+            (label, f"{lo:.0f}-{hi:.0f} bpm" if hi else f"{lo:.0f}+ bpm")
+            for label, lo, hi in RUN_HR_ZONES_LTHR.bounds(cur.run_lthr.value)
+        ]
+        out.append(
+            {
+                "name": f"Run heart rate (threshold {cur.run_lthr.value:.0f} bpm)",
+                "rows": rows,
+                "source": cur.run_lthr.method,
+            }
+        )
+    else:
+        max_hr = s.scalars(
+            select(Anchor)
+            .where(Anchor.user_id == user.id, Anchor.type == "max_hr")
+            .order_by(Anchor.id.desc())
+        ).first()
+        form = latest_profile(s, user.id)
+        if max_hr and not (form and form.hr_medication):
+            bands = (
+                ("Z1 recovery", 0.50, 0.60),
+                ("Z2 endurance", 0.60, 0.70),
+                ("Z3 tempo", 0.70, 0.80),
+                ("Z4 threshold", 0.80, 0.90),
+                ("Z5 max", 0.90, 1.0),
+            )
+            rows = [
+                (n, f"{lo * max_hr.value:.0f}-{hi * max_hr.value:.0f} bpm") for n, lo, hi in bands
+            ]
+            out.append(
+                {
+                    "name": f"Heart rate (% of max {max_hr.value:.0f} bpm)",
+                    "rows": rows,
+                    "source": f"{max_hr.method} ({max_hr.note or max_hr.provenance}); a threshold "
+                    "test gives better zones",
+                }
+            )
+    if cur.css:
+        css_pace = 100 / cur.css.value
+        bands = (
+            ("Recovery", 15, 25),
+            ("Endurance", 8, 15),
+            ("Tempo", 3, 8),
+            ("Threshold (CSS)", -2, 2),
+            ("Fast", -8, -3),
+        )
+        rows = [
+            (n, f"{_pace100(css_pace + hi)} - {_pace100(css_pace + lo)}") for n, lo, hi in bands
+        ]
+        out.append(
+            {
+                "name": f"Swim pace (CSS {_pace100(css_pace)})",
+                "rows": rows,
+                "source": cur.css.method,
+            }
+        )
+    return out
+
+
+def _pace100(seconds: float) -> str:
+    minutes, secs = divmod(round(seconds), 60)  # round first, so 1:59.6 -> 2:00 (not 1:60)
+    return f"{minutes}:{secs:02d}/100m"

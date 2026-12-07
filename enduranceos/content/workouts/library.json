@@ -1,1749 +1,2299 @@
 {
-  "schemaVersion": "1.0",
-  "libraryVersion": "0.1.0",
-  "workouts": [
+ "schemaVersion": "1.0",
+ "libraryVersion": "0.1.0",
+ "workouts": [
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_recovery",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "recovery",
+   "title": "Recovery Spin",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2400,
+    "minSeconds": 1500,
+    "maxSeconds": 3600
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
     {
-      "schemaVersion": "1.0",
-      "id": "bike_recovery",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "recovery",
-      "title": "Recovery Spin",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2400,
-        "minSeconds": 1500,
-        "maxSeconds": 3600
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 300,
-          "instruction": "Very easy spinning.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1800,
-          "instruction": "Easy, relaxed spin; legs should feel better after.",
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.45,
-            "max": 0.55,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Very easy.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
+     "kind": "warmup",
+     "durationSeconds": 300,
+     "instruction": "Very easy spinning.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
     },
     {
-      "schemaVersion": "1.0",
-      "id": "bike_endurance",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "endurance",
-      "title": "Aerobic Endurance Ride",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 3600,
-        "minSeconds": 1800,
-        "maxSeconds": 9000
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy, gradually settle into smooth cadence.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 2700,
-          "instruction": "Conversational aerobic riding; do not drift into tempo.",
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.6,
-            "max": 0.72,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Ride very easily.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "optional",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
+     "kind": "work",
+     "durationSeconds": 1800,
+     "instruction": "Easy, relaxed spin; legs should feel better after.",
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.45,
+      "max": 0.55,
+      "unit": "fraction"
+     }
     },
     {
-      "schemaVersion": "1.0",
-      "id": "bike_long",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "long",
-      "title": "Long Endurance Ride",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 8700,
-        "minSeconds": 5400,
-        "maxSeconds": 21600
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy start; begin fueling early.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 7200,
-          "instruction": "Steady aerobic riding; eat and drink on a schedule.",
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.6,
-            "max": 0.72,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy spin.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "long_90_plus",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_tempo",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "tempo",
-      "title": "Tempo Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 4380,
-        "minSeconds": 3000,
-        "maxSeconds": 6300
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Progressive warm-up with 3 x 1 min high cadence.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 720,
-          "instruction": "Steady tempo, controlled breathing.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.76,
-            "max": 0.88,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 240,
-          "instruction": "Easy spin.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.5,
-            "max": 0.6,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy spin.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "endurance_60_90",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 2,
-        "maxRepeats": 4
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_sweet_spot",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "sweet_spot",
-      "title": "Sweet Spot Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 5100,
-        "minSeconds": 3000,
-        "maxSeconds": 6000
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Progressive warm-up.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 900,
-          "instruction": "Strong but sustainable; just below threshold.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.88,
-            "max": 0.94,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 300,
-          "instruction": "Easy spin.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.5,
-            "max": 0.6,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy spin.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "endurance_60_90",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 2,
-        "maxRepeats": 4
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_threshold",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "threshold",
-      "title": "Threshold Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 5100,
-        "minSeconds": 3300,
-        "maxSeconds": 6000
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Progressive warm-up with 2 short openers.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 5,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 600,
-          "instruction": "Hard, steady threshold effort.",
-          "repeat": 4,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.95,
-            "max": 1.02,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 300,
-          "instruction": "Easy spin.",
-          "repeat": 4,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.5,
-            "max": 0.6,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy spin.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "short_quality",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 2,
-        "maxRepeats": 5
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_vo2",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "vo2",
-      "title": "VO2max Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 3300,
-        "minSeconds": 2700,
-        "maxSeconds": 4800
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Progressive warm-up with 2 short openers.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 5,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 180,
-          "instruction": "Very hard, repeatable efforts.",
-          "repeat": 5,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 1.1,
-            "max": 1.2,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 180,
-          "instruction": "Easy spin.",
-          "repeat": 5,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.45,
-            "max": 0.55,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy spin.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "short_quality",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 3,
-        "maxRepeats": 6
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_beginner_steady",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "tempo",
-      "title": "Steady Endurance with Short Pick-ups",
-      "level": ["beginner"],
-      "duration": {
-        "defaultSeconds": 3000,
-        "minSeconds": 2400,
-        "maxSeconds": 4200
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy riding.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 300,
-          "instruction": "Moderately hard, still in control.",
-          "repeat": 3,
-          "target": {
-            "type": "rpe",
-            "min": 5,
-            "max": 6,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 300,
-          "instruction": "Easy riding.",
-          "repeat": 3,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy riding.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["rpe", "heart_rate", "power"],
-      "fuelingCategory": "optional",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 2,
-        "maxRepeats": 4
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "bike_race_pace",
-      "version": "0.1.0",
-      "sport": "bike",
-      "purpose": "race_pace",
-      "title": "Race-Pace Blocks",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 6000,
-        "minSeconds": 3600,
-        "maxSeconds": 9000
-      },
-      "equipment": ["bike_or_indoor_trainer"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy, then 3 x 1 min building.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1200,
-          "instruction": "Goal race effort; practise position and fueling.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.75,
-            "max": 0.85,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 300,
-          "instruction": "Easy.",
-          "repeat": 3,
-          "target": {
-            "type": "power_percent_ftp",
-            "min": 0.5,
-            "max": 0.6,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["power", "heart_rate", "rpe"],
-      "fuelingCategory": "race_specific",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 2,
-        "maxRepeats": 4
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_recovery",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "recovery",
-      "title": "Recovery Run",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 1800,
-        "minSeconds": 1200,
-        "maxSeconds": 2700
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 300,
-          "instruction": "Walk or very easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1200,
-          "instruction": "Very easy; walking breaks are fine.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.7,
-            "max": 0.78,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy walk.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_easy",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "endurance",
-      "title": "Easy Run",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2700,
-        "minSeconds": 1500,
-        "maxSeconds": 4500
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy jog, relaxed.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1800,
-          "instruction": "Conversational aerobic running.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.75,
-            "max": 0.85,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy jog or walk.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_easy_strides",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "endurance",
-      "title": "Easy Run with Strides",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2814,
-        "minSeconds": 1800,
-        "maxSeconds": 4500
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1800,
-          "instruction": "Conversational aerobic running.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.75,
-            "max": 0.85,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 19,
-          "instruction": "Smooth, fast-but-relaxed stride; full recovery.",
-          "repeat": 6,
-          "target": {
-            "type": "rpe",
-            "min": 6,
-            "max": 7,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_long",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "long",
-      "title": "Long Run",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 4500,
-        "minSeconds": 3000,
-        "maxSeconds": 10800
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Start very easily.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 3600,
-          "instruction": "Steady aerobic running; fuel if beyond 75-90 min.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.75,
-            "max": 0.85,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy jog or walk.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "endurance_60_90",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_tempo",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "tempo",
-      "title": "Tempo Run",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2700,
-        "minSeconds": 2400,
-        "maxSeconds": 4200
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy jog plus drills.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1200,
-          "instruction": "Comfortably hard, steady.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.88,
-            "max": 0.94,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_threshold",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "threshold",
-      "title": "Threshold Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 3420,
-        "minSeconds": 2700,
-        "maxSeconds": 4500
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy jog, drills, 3 strides.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 360,
-          "instruction": "Controlled threshold effort.",
-          "repeat": 4,
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.97,
-            "max": 1.02,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 120,
-          "instruction": "Easy jog.",
-          "repeat": 4,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 3,
-        "maxRepeats": 6
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_vo2",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "vo2",
-      "title": "VO2max Intervals",
-      "level": ["advanced", "intermediate"],
-      "duration": {
-        "defaultSeconds": 3000,
-        "minSeconds": 2700,
-        "maxSeconds": 3900
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy jog, drills, 4 strides.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 180,
-          "instruction": "Hard, even efforts.",
-          "repeat": 5,
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 1.03,
-            "max": 1.08,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 120,
-          "instruction": "Easy jog.",
-          "repeat": 5,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 3,
-        "maxRepeats": 6
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_hills",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "vo2",
-      "title": "Hill Repeats",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2940,
-        "minSeconds": 2400,
-        "maxSeconds": 4200
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 900,
-          "instruction": "Easy jog to the hill.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 90,
-          "instruction": "Strong uphill effort, tall posture.",
-          "repeat": 6,
-          "target": {
-            "type": "rpe",
-            "min": 8,
-            "max": 9,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 150,
-          "instruction": "Jog or walk down.",
-          "repeat": 6,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 600,
-          "instruction": "Easy jog.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["rpe", "heart_rate"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 4,
-        "maxRepeats": 8
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_beginner_intervals",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "tempo",
-      "title": "Run-Walk Progression",
-      "level": ["beginner"],
-      "duration": {
-        "defaultSeconds": 2100,
-        "minSeconds": 1500,
-        "maxSeconds": 3000
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 300,
-          "instruction": "Brisk walk.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 240,
-          "instruction": "Easy running.",
-          "repeat": 5,
-          "target": {
-            "type": "rpe",
-            "min": 4,
-            "max": 5,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 60,
-          "instruction": "Walk.",
-          "repeat": 5,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Walk.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["rpe", "heart_rate"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 3,
-        "maxRepeats": 8
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "run_brick",
-      "version": "0.1.0",
-      "sport": "run",
-      "purpose": "brick",
-      "title": "Brick Run off the Bike",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 1200,
-        "minSeconds": 600,
-        "maxSeconds": 2700
-      },
-      "equipment": ["running_shoes"],
-      "contraindicationTags": ["impact"],
-      "steps": [
-        {
-          "kind": "transition",
-          "durationSeconds": 120,
-          "instruction": "Quick transition; note how legs feel.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 900,
-          "instruction": "Settle into goal race rhythm, short and controlled.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.85,
-            "max": 0.92,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 180,
-          "instruction": "Easy jog or walk.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "heart_rate", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "swim_technique",
-      "version": "0.1.0",
-      "sport": "swim",
-      "purpose": "technique",
-      "title": "Technique Swim",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2280,
-        "minSeconds": 1500,
-        "maxSeconds": 3600
-      },
-      "equipment": ["pool_access"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 480,
-          "instruction": "Easy mixed swimming.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1500,
-          "instruction": "Drill/swim pairs focusing on body position and catch; rest as needed.",
-          "target": {
-            "type": "rpe",
-            "min": 3,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy swimming.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["technique", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "swim_endurance",
-      "version": "0.1.0",
-      "sport": "swim",
-      "purpose": "endurance",
-      "title": "Aerobic Endurance Swim",
-      "level": ["beginner", "intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2700,
-        "minSeconds": 1800,
-        "maxSeconds": 4500
-      },
-      "equipment": ["pool_access"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy swim with a few drills.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 1800,
-          "instruction": "Steady aerobic repeats with short rest.",
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.85,
-            "max": 0.92,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy swim.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "rpe", "technique"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "continuous",
-        "scaleStepIndex": 1
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "swim_css",
-      "version": "0.1.0",
-      "sport": "swim",
-      "purpose": "threshold",
-      "title": "CSS Intervals",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2552,
-        "minSeconds": 2100,
-        "maxSeconds": 4200
-      },
-      "equipment": ["pool_access"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy swim, drills, 4 x 25 build.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 180,
-          "instruction": "Swim at CSS pace (about 100-200 m per repeat).",
-          "repeat": 8,
-          "target": {
-            "type": "pace_percent_threshold",
-            "min": 0.98,
-            "max": 1.02,
-            "unit": "fraction"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 19,
-          "instruction": "Short rest at the wall.",
-          "repeat": 8,
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 1,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 360,
-          "instruction": "Easy swim.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["pace", "rpe", "technique"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 5,
-        "maxRepeats": 12
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "swim_beginner_continuous",
-      "version": "0.1.0",
-      "sport": "swim",
-      "purpose": "technique",
-      "title": "Build Continuous Swimming",
-      "level": ["beginner"],
-      "duration": {
-        "defaultSeconds": 2040,
-        "minSeconds": 1500,
-        "maxSeconds": 3000
-      },
-      "equipment": ["pool_access"],
-      "contraindicationTags": [],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 300,
-          "instruction": "Easy swim or kick with a board.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 120,
-          "instruction": "Swim one easy length or two; focus on relaxed breathing.",
-          "repeat": 8,
-          "target": {
-            "type": "rpe",
-            "min": 3,
-            "max": 4,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 60,
-          "instruction": "Rest at the wall until breathing settles.",
-          "repeat": 8,
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy kick or swim.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["technique", "rpe"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 4,
-        "maxRepeats": 12
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
-    },
-    {
-      "schemaVersion": "1.0",
-      "id": "swim_open_water",
-      "version": "0.1.0",
-      "sport": "swim",
-      "purpose": "race_pace",
-      "title": "Open-Water Skills",
-      "level": ["intermediate", "advanced"],
-      "duration": {
-        "defaultSeconds": 2700,
-        "minSeconds": 1800,
-        "maxSeconds": 3600
-      },
-      "equipment": ["open_water_access", "wetsuit_optional"],
-      "contraindicationTags": ["open_water_safety_buddy"],
-      "steps": [
-        {
-          "kind": "warmup",
-          "durationSeconds": 600,
-          "instruction": "Easy swim, practise sighting every 6-8 strokes.",
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "work",
-          "durationSeconds": 240,
-          "instruction": "Race effort with sighting; practise turns at buoys.",
-          "repeat": 5,
-          "target": {
-            "type": "rpe",
-            "min": 6,
-            "max": 7,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "recovery",
-          "durationSeconds": 120,
-          "instruction": "Easy swim.",
-          "repeat": 5,
-          "target": {
-            "type": "rpe",
-            "min": 2,
-            "max": 3,
-            "unit": "0-10"
-          }
-        },
-        {
-          "kind": "cooldown",
-          "durationSeconds": 300,
-          "instruction": "Easy swim.",
-          "target": {
-            "type": "rpe",
-            "min": 1,
-            "max": 2,
-            "unit": "0-10"
-          }
-        }
-      ],
-      "targetFallbackOrder": ["rpe", "technique"],
-      "fuelingCategory": "none",
-      "scalingRules": {
-        "mode": "repeats",
-        "repeatStepIndices": [1, 2],
-        "minRepeats": 3,
-        "maxRepeats": 7
-      },
-      "review": {
-        "status": "draft",
-        "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
-        "reviewedAt": "2026-12-07",
-        "nextReviewAt": null,
-        "references": []
-      }
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Very easy.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
     }
-  ]
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_endurance",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "endurance",
+   "title": "Aerobic Endurance Ride",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 3600,
+    "minSeconds": 1800,
+    "maxSeconds": 9000
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy, gradually settle into smooth cadence.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 2700,
+     "instruction": "Conversational aerobic riding; do not drift into tempo.",
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.6,
+      "max": 0.72,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Ride very easily.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "optional",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_long",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "long",
+   "title": "Long Endurance Ride",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 8700,
+    "minSeconds": 5400,
+    "maxSeconds": 21600
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy start; begin fueling early.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 7200,
+     "instruction": "Steady aerobic riding; eat and drink on a schedule.",
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.6,
+      "max": 0.72,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy spin.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "long_90_plus",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_tempo",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "tempo",
+   "title": "Tempo Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 4380,
+    "minSeconds": 3000,
+    "maxSeconds": 6300
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Progressive warm-up with 3 x 1 min high cadence.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 720,
+     "instruction": "Steady tempo, controlled breathing.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.76,
+      "max": 0.88,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 240,
+     "instruction": "Easy spin.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.5,
+      "max": 0.6,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy spin.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "endurance_60_90",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 2,
+    "maxRepeats": 4
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_sweet_spot",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "sweet_spot",
+   "title": "Sweet Spot Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 5100,
+    "minSeconds": 3000,
+    "maxSeconds": 6000
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Progressive warm-up.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 900,
+     "instruction": "Strong but sustainable; just below threshold.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.88,
+      "max": 0.94,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 300,
+     "instruction": "Easy spin.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.5,
+      "max": 0.6,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy spin.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "endurance_60_90",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 2,
+    "maxRepeats": 4
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_threshold",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "threshold",
+   "title": "Threshold Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 5100,
+    "minSeconds": 3300,
+    "maxSeconds": 6000
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Progressive warm-up with 2 short openers.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 5,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 600,
+     "instruction": "Hard, steady threshold effort.",
+     "repeat": 4,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.95,
+      "max": 1.02,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 300,
+     "instruction": "Easy spin.",
+     "repeat": 4,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.5,
+      "max": 0.6,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy spin.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "short_quality",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 2,
+    "maxRepeats": 5
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_vo2",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "vo2",
+   "title": "VO2max Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 3300,
+    "minSeconds": 2700,
+    "maxSeconds": 4800
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Progressive warm-up with 2 short openers.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 5,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 180,
+     "instruction": "Very hard, repeatable efforts.",
+     "repeat": 5,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 1.1,
+      "max": 1.2,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 180,
+     "instruction": "Easy spin.",
+     "repeat": 5,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.45,
+      "max": 0.55,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy spin.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "short_quality",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 3,
+    "maxRepeats": 6
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_beginner_steady",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "tempo",
+   "title": "Steady Endurance with Short Pick-ups",
+   "level": [
+    "beginner"
+   ],
+   "duration": {
+    "defaultSeconds": 3000,
+    "minSeconds": 2400,
+    "maxSeconds": 4200
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy riding.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 300,
+     "instruction": "Moderately hard, still in control.",
+     "repeat": 3,
+     "target": {
+      "type": "rpe",
+      "min": 5,
+      "max": 6,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 300,
+     "instruction": "Easy riding.",
+     "repeat": 3,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy riding.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "rpe",
+    "heart_rate",
+    "power"
+   ],
+   "fuelingCategory": "optional",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 2,
+    "maxRepeats": 4
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_race_pace",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "race_pace",
+   "title": "Race-Pace Blocks",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 6000,
+    "minSeconds": 3600,
+    "maxSeconds": 9000
+   },
+   "equipment": [
+    "bike_or_indoor_trainer"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy, then 3 x 1 min building.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1200,
+     "instruction": "Goal race effort; practise position and fueling.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.75,
+      "max": 0.85,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 300,
+     "instruction": "Easy.",
+     "repeat": 3,
+     "target": {
+      "type": "power_percent_ftp",
+      "min": 0.5,
+      "max": 0.6,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "race_specific",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 2,
+    "maxRepeats": 4
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_recovery",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "recovery",
+   "title": "Recovery Run",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 1800,
+    "minSeconds": 1200,
+    "maxSeconds": 2700
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 300,
+     "instruction": "Walk or very easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1200,
+     "instruction": "Very easy; walking breaks are fine.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.7,
+      "max": 0.78,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_easy",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "endurance",
+   "title": "Easy Run",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2700,
+    "minSeconds": 1500,
+    "maxSeconds": 4500
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy jog, relaxed.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1800,
+     "instruction": "Conversational aerobic running.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.75,
+      "max": 0.85,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy jog or walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_easy_strides",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "endurance",
+   "title": "Easy Run with Strides",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2814,
+    "minSeconds": 1800,
+    "maxSeconds": 4500
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1800,
+     "instruction": "Conversational aerobic running.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.75,
+      "max": 0.85,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 19,
+     "instruction": "Smooth, fast-but-relaxed stride; full recovery.",
+     "repeat": 6,
+     "target": {
+      "type": "rpe",
+      "min": 6,
+      "max": 7,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_long",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "long",
+   "title": "Long Run",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 4500,
+    "minSeconds": 3000,
+    "maxSeconds": 10800
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Start very easily.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 3600,
+     "instruction": "Steady aerobic running; fuel if beyond 75-90 min.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.75,
+      "max": 0.85,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy jog or walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "endurance_60_90",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_tempo",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "tempo",
+   "title": "Tempo Run",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2700,
+    "minSeconds": 2400,
+    "maxSeconds": 4200
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy jog plus drills.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1200,
+     "instruction": "Comfortably hard, steady.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.88,
+      "max": 0.94,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_threshold",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "threshold",
+   "title": "Threshold Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 3420,
+    "minSeconds": 2700,
+    "maxSeconds": 4500
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy jog, drills, 3 strides.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 360,
+     "instruction": "Controlled threshold effort.",
+     "repeat": 4,
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.97,
+      "max": 1.02,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 120,
+     "instruction": "Easy jog.",
+     "repeat": 4,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 3,
+    "maxRepeats": 6
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_vo2",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "vo2",
+   "title": "VO2max Intervals",
+   "level": [
+    "advanced",
+    "intermediate"
+   ],
+   "duration": {
+    "defaultSeconds": 3000,
+    "minSeconds": 2700,
+    "maxSeconds": 3900
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy jog, drills, 4 strides.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 180,
+     "instruction": "Hard, even efforts.",
+     "repeat": 5,
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 1.03,
+      "max": 1.08,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 120,
+     "instruction": "Easy jog.",
+     "repeat": 5,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 3,
+    "maxRepeats": 6
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_hills",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "vo2",
+   "title": "Hill Repeats",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2940,
+    "minSeconds": 2400,
+    "maxSeconds": 4200
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy jog to the hill.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 90,
+     "instruction": "Strong uphill effort, tall posture.",
+     "repeat": 6,
+     "target": {
+      "type": "rpe",
+      "min": 8,
+      "max": 9,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 150,
+     "instruction": "Jog or walk down.",
+     "repeat": 6,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy jog.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "rpe",
+    "heart_rate"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 4,
+    "maxRepeats": 8
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_beginner_intervals",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "tempo",
+   "title": "Run-Walk Progression",
+   "level": [
+    "beginner"
+   ],
+   "duration": {
+    "defaultSeconds": 2100,
+    "minSeconds": 1500,
+    "maxSeconds": 3000
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 300,
+     "instruction": "Brisk walk.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 240,
+     "instruction": "Easy running.",
+     "repeat": 5,
+     "target": {
+      "type": "rpe",
+      "min": 4,
+      "max": 5,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 60,
+     "instruction": "Walk.",
+     "repeat": 5,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "rpe",
+    "heart_rate"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 3,
+    "maxRepeats": 8
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_brick",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "brick",
+   "title": "Brick Run off the Bike",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 1200,
+    "minSeconds": 600,
+    "maxSeconds": 2700
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "impact"
+   ],
+   "steps": [
+    {
+     "kind": "transition",
+     "durationSeconds": 120,
+     "instruction": "Quick transition; note how legs feel.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 900,
+     "instruction": "Settle into goal race rhythm, short and controlled.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.85,
+      "max": 0.92,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 180,
+     "instruction": "Easy jog or walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "heart_rate",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_technique",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "technique",
+   "title": "Technique Swim",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2280,
+    "minSeconds": 1500,
+    "maxSeconds": 3600
+   },
+   "equipment": [
+    "pool_access"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 480,
+     "instruction": "Easy mixed swimming.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1500,
+     "instruction": "Drill/swim pairs focusing on body position and catch; rest as needed.",
+     "target": {
+      "type": "rpe",
+      "min": 3,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy swimming.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "technique",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_endurance",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "endurance",
+   "title": "Aerobic Endurance Swim",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2700,
+    "minSeconds": 1800,
+    "maxSeconds": 4500
+   },
+   "equipment": [
+    "pool_access"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy swim with a few drills.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1800,
+     "instruction": "Steady aerobic repeats with short rest.",
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.85,
+      "max": 0.92,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy swim.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "rpe",
+    "technique"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 1
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_css",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "threshold",
+   "title": "CSS Intervals",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2552,
+    "minSeconds": 2100,
+    "maxSeconds": 4200
+   },
+   "equipment": [
+    "pool_access"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy swim, drills, 4 x 25 build.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 180,
+     "instruction": "Swim at CSS pace (about 100-200 m per repeat).",
+     "repeat": 8,
+     "target": {
+      "type": "pace_percent_threshold",
+      "min": 0.98,
+      "max": 1.02,
+      "unit": "fraction"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 19,
+     "instruction": "Short rest at the wall.",
+     "repeat": 8,
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 1,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 360,
+     "instruction": "Easy swim.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "rpe",
+    "technique"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 5,
+    "maxRepeats": 12
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_beginner_continuous",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "technique",
+   "title": "Build Continuous Swimming",
+   "level": [
+    "beginner"
+   ],
+   "duration": {
+    "defaultSeconds": 2040,
+    "minSeconds": 1500,
+    "maxSeconds": 3000
+   },
+   "equipment": [
+    "pool_access"
+   ],
+   "contraindicationTags": [],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 300,
+     "instruction": "Easy swim or kick with a board.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 120,
+     "instruction": "Swim one easy length or two; focus on relaxed breathing.",
+     "repeat": 8,
+     "target": {
+      "type": "rpe",
+      "min": 3,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 60,
+     "instruction": "Rest at the wall until breathing settles.",
+     "repeat": 8,
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy kick or swim.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "technique",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 4,
+    "maxRepeats": 12
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_open_water",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "race_pace",
+   "title": "Open-Water Skills",
+   "level": [
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2700,
+    "minSeconds": 1800,
+    "maxSeconds": 3600
+   },
+   "equipment": [
+    "open_water_access",
+    "wetsuit_optional"
+   ],
+   "contraindicationTags": [
+    "open_water_safety_buddy"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 600,
+     "instruction": "Easy swim, practise sighting every 6-8 strokes.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 240,
+     "instruction": "Race effort with sighting; practise turns at buoys.",
+     "repeat": 5,
+     "target": {
+      "type": "rpe",
+      "min": 6,
+      "max": 7,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 120,
+     "instruction": "Easy swim.",
+     "repeat": 5,
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 300,
+     "instruction": "Easy swim.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "rpe",
+    "technique"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "repeats",
+    "repeatStepIndices": [
+     1,
+     2
+    ],
+    "minRepeats": 3,
+    "maxRepeats": 7
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "bike_ftp_test",
+   "version": "0.1.0",
+   "sport": "bike",
+   "purpose": "test",
+   "title": "FTP Test (20 min)",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 3900,
+    "minSeconds": 3900,
+    "maxSeconds": 4500
+   },
+   "equipment": [
+    "bike_or_indoor_trainer",
+    "power_meter"
+   ],
+   "contraindicationTags": [
+    "requires_health_clearance"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 1200,
+     "instruction": "Easy riding, then 3 x 1 min fast cadence with 1 min easy.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 300,
+     "instruction": "Hard 5 minutes to clear the legs.",
+     "target": {
+      "type": "rpe",
+      "min": 7,
+      "max": 8,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 600,
+     "instruction": "Easy spinning.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 3,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1200,
+     "instruction": "20 minutes as hard as you can hold EVENLY. Start controlled; finish strong. Record average power.",
+     "target": {
+      "type": "rpe",
+      "min": 9,
+      "max": 10,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Very easy.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "power",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 0
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "run_threshold_test",
+   "version": "0.1.0",
+   "sport": "run",
+   "purpose": "test",
+   "title": "Run Threshold Test (30 min)",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 3300,
+    "minSeconds": 3300,
+    "maxSeconds": 3900
+   },
+   "equipment": [
+    "running_shoes"
+   ],
+   "contraindicationTags": [
+    "requires_health_clearance"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 900,
+     "instruction": "Easy jog, drills and 3 strides.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 1800,
+     "instruction": "30 minutes solo, as hard as you can sustain evenly on a flat route or track. Record distance and average heart rate of the last 20 minutes.",
+     "target": {
+      "type": "rpe",
+      "min": 9,
+      "max": 10,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 600,
+     "instruction": "Easy jog or walk.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 0
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  },
+  {
+   "schemaVersion": "1.0",
+   "id": "swim_css_test",
+   "version": "0.1.0",
+   "sport": "swim",
+   "purpose": "test",
+   "title": "CSS Test (400 m + 200 m)",
+   "level": [
+    "beginner",
+    "intermediate",
+    "advanced"
+   ],
+   "duration": {
+    "defaultSeconds": 2160,
+    "minSeconds": 2160,
+    "maxSeconds": 2760
+   },
+   "equipment": [
+    "pool_access"
+   ],
+   "contraindicationTags": [
+    "requires_health_clearance"
+   ],
+   "steps": [
+    {
+     "kind": "warmup",
+     "durationSeconds": 720,
+     "instruction": "Easy swim with drills and 4 x 50 m building.",
+     "target": {
+      "type": "rpe",
+      "min": 2,
+      "max": 4,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 480,
+     "instruction": "400 m all-out, evenly paced. Record the time.",
+     "target": {
+      "type": "rpe",
+      "min": 9,
+      "max": 10,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "recovery",
+     "durationSeconds": 360,
+     "instruction": "Easy swim / full rest until recovered.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "work",
+     "durationSeconds": 240,
+     "instruction": "200 m all-out. Record the time.",
+     "target": {
+      "type": "rpe",
+      "min": 9,
+      "max": 10,
+      "unit": "0-10"
+     }
+    },
+    {
+     "kind": "cooldown",
+     "durationSeconds": 360,
+     "instruction": "Easy swim.",
+     "target": {
+      "type": "rpe",
+      "min": 1,
+      "max": 2,
+      "unit": "0-10"
+     }
+    }
+   ],
+   "targetFallbackOrder": [
+    "pace",
+    "rpe"
+   ],
+   "fuelingCategory": "none",
+   "scalingRules": {
+    "mode": "continuous",
+    "scaleStepIndex": 0
+   },
+   "review": {
+    "status": "draft",
+    "reviewer": "REPLACE_WITH_QUALIFIED_COACH",
+    "reviewedAt": "2026-12-07",
+    "nextReviewAt": null,
+    "references": []
+   }
+  }
+ ]
 }

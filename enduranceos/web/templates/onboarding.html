@@ -1,44 +1,70 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Your profile</h1>
-<p class="muted">The coach adapts to your experience, goals, time and equipment. Skip anything you don't know: beginners don't need FTP or CSS.</p>
+<h1>Get to know you</h1>
+<p class="muted">Your coaching team (endurance coach, strength coach, nutritionist, physio and recovery) uses these answers to build and adapt everything. Skip what you don't know; beginners don't need FTP or test results. You can edit this any time.</p>
 <form method="post" action="/onboarding" class="stack">
 
-<section class="card"><h2>About you</h2>
+<section class="card"><h2>1. About you</h2>
   <div class="row">
     <label>Name <input name="name" value="{{ f.name }}"></label>
-    <label>Birth year <input name="birth_year" type="number" value="{{ f.birth_year or '' }}"></label>
-    <label>Weight kg (optional) <input name="weight_kg" type="number" step="0.1" value="{{ f.weight_kg or '' }}"></label>
-    <label>Height cm (optional) <input name="height_cm" type="number" value="{{ f.height_cm or '' }}"></label>
+    <label>Birth year <input name="birth_year" type="number" min="1900" max="2010" value="{{ f.birth_year or '' }}" required></label>
+    <label>Sex <select name="sex">{% for v, t in [("female","Female"),("male","Male"),("other","Other"),("prefer_not","Prefer not to say")] %}<option value="{{ v }}" {% if f.sex == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Height (cm) <input name="height_cm" type="number" value="{{ f.height_cm or '' }}"></label>
+    <label>Weight (kg) <input name="weight_kg" type="number" step="0.1" value="{{ f.weight_kg or '' }}"></label>
+    <label>Resting heart rate <input name="resting_hr_bpm" type="number" value="{{ f.resting_hr_bpm or '' }}"></label>
     <label>Time zone <input name="timezone" value="{{ f.timezone }}" placeholder="Europe/Zagreb"></label>
   </div>
+  <p class="small muted">Age sets safe defaults (e.g. more recovery for 50+ and an estimated max heart rate). Weight turns nutrition into grams. Plans are not changed by sex; it's used for health context (e.g. cycle-related under-fuelling signs).</p>
 </section>
 
-<section class="card"><h2>Experience</h2>
+<section class="card"><h2>2. Health check before training</h2>
+  <p class="small">Tick any that apply. Any "yes" means: please check with a doctor before hard training. Until you confirm clearance, your plan uses easy and steady sessions only.</p>
+  <div class="checks">{% for key, text in screening_questions.items() %}<label><input type="checkbox" name="screening" value="{{ key }}" {% if key in f.screening %}checked{% endif %}> {{ text }}</label>{% endfor %}</div>
+  <label><input type="checkbox" name="medical_clearance" {% if f.medical_clearance %}checked{% endif %}> A doctor has cleared me for hard training.</label>
+  <label><input type="checkbox" name="hr_medication" {% if f.hr_medication %}checked{% endif %}> I take medication that affects heart rate (e.g. beta-blockers).</label>
+  <h3>Pain and injuries</h3>
+  <p class="small muted">Current pain: training avoids loading these areas (runs pause for lower-limb pain). Past injuries: the coach keeps them in mind.</p>
   <div class="row">
-    {% for d, field in [("Swim","swim_level"),("Bike","bike_level"),("Run","run_level")] %}
-    <label>{{ d }} <select name="{{ field }}">{% for l in levels %}<option value="{{ l.value }}" {% if f[field] == l %}selected{% endif %}>{{ l.value }}</option>{% endfor %}</select></label>
+    <div><b class="small">Current pain</b><div class="checks">{% for a in body_areas %}<label><input type="checkbox" name="current_pain_areas" value="{{ a }}" {% if a in f.current_pain_areas %}checked{% endif %}> {{ a.replace("_"," ") }}</label>{% endfor %}</div></div>
+    <div><b class="small">Past injuries</b><div class="checks">{% for a in body_areas %}<label><input type="checkbox" name="injury_history_areas" value="{{ a }}" {% if a in f.injury_history_areas %}checked{% endif %}> {{ a.replace("_"," ") }}</label>{% endfor %}</div></div>
+  </div>
+  <label>Anything else (only you see this) <textarea name="limitations" rows="2">{{ f.limitations }}</textarea></label>
+  <div class="checks">{% for m in ["diabetes","kidney","cardiac","pregnancy","eating_disorder","allergy"] %}<label><input type="checkbox" name="medical" value="{{ m }}" {% if m in f.medical_conditions %}checked{% endif %}> {{ m.replace("_"," ") }}</label>{% endfor %}</div>
+</section>
+
+<section class="card"><h2>3. Experience</h2>
+  <div class="row">
+    {% for d, field, years in [("Swim","swim_level","years_swim"),("Bike","bike_level","years_bike"),("Run","run_level","years_run")] %}
+    <label>{{ d }} level <select name="{{ field }}">{% for l in levels %}<option value="{{ l.value }}" {% if f[field] == l %}selected{% endif %}>{{ l.value }}</option>{% endfor %}</select></label>
+    <label>{{ d }}: years training <input name="{{ years }}" type="number" step="0.5" value="{{ f[years] }}"></label>
     {% endfor %}
-    <label>Strength training <select name="strength_experience">{% for l in strength_levels %}<option value="{{ l.value }}" {% if f.strength_experience == l %}selected{% endif %}>{{ l.value }}</option>{% endfor %}</select></label>
+    <label>Strength level <select name="strength_experience">{% for l in strength_levels %}<option value="{{ l.value }}" {% if f.strength_experience == l %}selected{% endif %}>{{ l.value }}</option>{% endfor %}</select></label>
+    <label>Strength: years training <input name="years_strength" type="number" step="0.5" value="{{ f.years_strength }}"></label>
+    <label>Longest continuous freestyle (m) <input name="swim_continuous_m" type="number" value="{{ f.swim_continuous_m }}"></label>
   </div>
   <label><input type="checkbox" name="can_swim_continuously" {% if f.can_swim_continuously %}checked{% endif %}> I can swim freestyle continuously for 10+ minutes</label>
+  <label><input type="checkbox" name="open_water_experience" {% if f.open_water_experience %}checked{% endif %}> I have open-water swimming experience</label>
+  <label>Races done (e.g. "2x sprint, 1 Olympic 2:45, half marathon 1:38") <input name="past_races" value="{{ f.past_races }}"></label>
 </section>
 
-<section class="card"><h2>Goal</h2>
+<section class="card"><h2>4. Goal</h2>
   <div class="row">
     <label>Goal <select name="goal_type">{% for g in goals %}<option value="{{ g.value }}" {% if f.goal_type == g %}selected{% endif %}>{{ g.value.replace("_", " ") }}</option>{% endfor %}</select></label>
     <label>Aim <select name="goal_outcome">{% for o in ["finish","improve","compete"] %}<option {% if f.goal_outcome == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
     <label>Race name <input name="event_name" value="{{ f.event_name }}"></label>
     <label>Race date <input name="event_date" type="date" value="{{ f.event_date or '' }}"></label>
   </div>
-  <label>Secondary goals <input name="secondary_goals" value="{{ f.secondary_goals }}" placeholder="e.g. keep my squat strength"></label>
+  <label>Other goals <input name="secondary_goals" value="{{ f.secondary_goals }}" placeholder="e.g. keep my squat strength"></label>
+  <label>Why does this matter to you? <input name="why" value="{{ f.why }}" placeholder="the coach uses this to keep you motivated"></label>
 </section>
 
-<section class="card"><h2>Current training (last 4-6 weeks)</h2>
+<section class="card"><h2>5. Current training (last 4-6 weeks)</h2>
+  <p class="small muted">The plan starts from what you're doing now, not from what you'd like to do; that's what keeps you injury-free.</p>
   <div class="row">
     <label>Swim h/week <input name="swim_hours" type="number" step="0.25" value="{{ f.swim_hours }}"></label>
     <label>Bike h/week <input name="bike_hours" type="number" step="0.25" value="{{ f.bike_hours }}"></label>
     <label>Run h/week <input name="run_hours" type="number" step="0.25" value="{{ f.run_hours }}"></label>
+    <label>Run km/week <input name="run_weekly_km" type="number" step="0.5" value="{{ f.run_weekly_km }}"></label>
     <label>Swims/week <input name="swim_sessions" type="number" value="{{ f.swim_sessions }}"></label>
     <label>Rides/week <input name="bike_sessions" type="number" value="{{ f.bike_sessions }}"></label>
     <label>Runs/week <input name="run_sessions" type="number" value="{{ f.run_sessions }}"></label>
@@ -47,9 +73,8 @@
   </div>
 </section>
 
-<section class="card"><h2>When can you train?</h2>
-  <p class="small muted">Minutes available in the morning and evening, and where you can train that day.</p>
-  <table><tr><th>Day</th><th>Morning</th><th>Evening</th><th>Where</th><th>Rest day</th></tr>
+<section class="card"><h2>6. When and where can you train?</h2>
+  <table><tr><th>Day</th><th>Morning min</th><th>Evening min</th><th>Where</th><th>Rest</th></tr>
   {% for i in range(7) %}{% set d = f.days[i] %}
   <tr><td>{{ weekdays[i] }}</td>
     <td><input name="d{{ i }}_am" type="number" value="{{ d.morning_min }}"></td>
@@ -57,27 +82,54 @@
     <td class="small">{% for loc in ["outdoor","home","gym","pool","open_water"] %}<label><input type="checkbox" name="d{{ i }}_loc" value="{{ loc }}" {% if loc in d.locations %}checked{% endif %}> {{ loc.replace("_"," ") }}</label> {% endfor %}</td>
     <td><input type="checkbox" name="rest_days" value="{{ i }}" {% if i in f.rest_days %}checked{% endif %}></td></tr>
   {% endfor %}</table>
+  <label>Preferred day for long sessions <select name="preferred_long_day">{% for i in range(7) %}<option value="{{ i }}" {% if f.preferred_long_day == i %}selected{% endif %}>{{ weekdays[i] }}</option>{% endfor %}</select></label>
 </section>
 
-<section class="card"><h2>Equipment</h2>
-  <div class="checks">{% for e in ["garmin_watch","hr_strap","power_meter","indoor_trainer","bike","running_shoes","pool_access","open_water_access","gym_membership","barbell","rack","bench","box","dumbbell","kettlebell","band","cable","pullup_bar","trap_bar","machine_leg_press","machine_leg_curl","machine_chest_press","lat_pulldown","machine_seated_calf","medicine_ball","ab_wheel","suspension_trainer"] %}
+<section class="card"><h2>7. Equipment</h2>
+  <div class="checks">{% for e in ["garmin_watch","hr_strap","power_meter","indoor_trainer","treadmill","bike","running_shoes","pool_access","open_water_access","gym_membership","barbell","rack","bench","box","dumbbell","kettlebell","band","cable","pullup_bar","trap_bar","machine_leg_press","machine_leg_curl","machine_chest_press","lat_pulldown","machine_seated_calf","medicine_ball","ab_wheel","suspension_trainer"] %}
   <label><input type="checkbox" name="equipment" value="{{ e }}" {% if e in f.equipment %}checked{% endif %}> {{ e.replace("_"," ") }}</label>{% endfor %}</div>
 </section>
 
-<section class="card"><h2>Strength</h2>
+<section class="card"><h2>8. Strength</h2>
   <div class="row">
-    <label>Priority <select name="priority">{% for p in priorities %}<option value="{{ p.value }}" {% if f.priority == p %}selected{% endif %}>{{ p.value.replace("_"," ") }}</option>{% endfor %}</select></label>
+    <label>When sessions compete <select name="priority">{% for p in priorities %}<option value="{{ p.value }}" {% if f.priority == p %}selected{% endif %}>{{ p.value.replace("_"," ") }}</option>{% endfor %}</select></label>
     <label>Gym sessions/week (base phase) <input name="strength_sessions" type="number" min="0" max="4" value="{{ f.strength_sessions }}"></label>
+    <label>Squat 5-rep max (kg) <input name="squat_5rm_kg" type="number" step="0.5" value="{{ f.squat_5rm_kg or '' }}"></label>
+    <label>Deadlift 5-rep max (kg) <input name="deadlift_5rm_kg" type="number" step="0.5" value="{{ f.deadlift_5rm_kg or '' }}"></label>
+    <label>Bench 5-rep max (kg) <input name="bench_5rm_kg" type="number" step="0.5" value="{{ f.bench_5rm_kg or '' }}"></label>
   </div>
+  <p class="small muted">Only enter lifts you've done recently with good form; they set conservative starting weights. No max testing is ever required.</p>
 </section>
 
-<section class="card"><h2>Health</h2>
-  <label>Injuries or limitations (free text, shared with you only)<textarea name="limitations" rows="2">{{ f.limitations }}</textarea></label>
-  <div class="checks">{% for m in ["diabetes","kidney","cardiac","pregnancy","eating_disorder","allergy"] %}<label><input type="checkbox" name="medical" value="{{ m }}" {% if m in f.medical_conditions %}checked{% endif %}> {{ m.replace("_"," ") }}</label>{% endfor %}</div>
-  <p class="small muted">These only make the coach more careful and point you to the right professional.</p>
+<section class="card"><h2>9. Recovery and life</h2>
+  <div class="row">
+    <label>Typical sleep (h/night) <input name="sleep_hours" type="number" step="0.25" value="{{ f.sleep_hours or '' }}"></label>
+    <label>Work <select name="work_type">{% for v in ["desk","standing","physical","shift"] %}<option {% if f.work_type == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Life stress (1 low - 5 very high) <input name="life_stress" type="number" min="1" max="5" value="{{ f.life_stress }}"></label>
+    <label>Travel <select name="travel">{% for v in ["rarely","monthly","weekly"] %}<option {% if f.travel == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  </div>
+  <p class="small muted">Short sleep, high stress or shift work mean training builds more gradually.</p>
 </section>
 
-<section class="card"><h2>Benchmarks (optional)</h2>
+<section class="card"><h2>10. Nutrition</h2>
+  <div class="row">
+    <label>Diet <select name="diet">{% for v in ["omnivore","vegetarian","vegan","other"] %}<option {% if f.diet == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Allergies / intolerances <input name="allergies" value="{{ f.allergies }}"></label>
+    <label>Carbs you've practised during long sessions (g/h) <input name="practised_carbs_g_per_h" type="number" min="0" max="120" value="{{ f.practised_carbs_g_per_h }}"></label>
+    <label>Caffeine <select name="caffeine">{% for v in ["none","some","daily"] %}<option {% if f.caffeine == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Body goal <select name="body_goal">{% for v,t in [("maintain","Maintain"),("gain_muscle","Gain muscle"),("reduce","Reduce body fat")] %}<option value="{{ v }}" {% if f.body_goal == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  </div>
+  <label><input type="checkbox" name="gi_sensitive" {% if f.gi_sensitive %}checked{% endif %}> I often get stomach problems during training or races</label>
+  <label><input type="checkbox" name="salty_sweater" {% if f.salty_sweater %}checked{% endif %}> I sweat a lot / see salt marks on clothing</label>
+</section>
+
+<section class="card"><h2>11. Cycle health (optional)</h2>
+  <p class="small muted">Only if it applies to you. Missing or irregular periods can be an early sign of under-fuelling (REDs), which affects bones and performance.</p>
+  <div class="row"><label>Are your periods regular? <select name="cycle_regular">{% for v,t in [("not_applicable","Not applicable / prefer not to say"),("yes","Yes"),("no","No, irregular or missing")] %}<option value="{{ v }}" {% if f.cycle_regular == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label></div>
+  <label><input type="checkbox" name="cycle_tracking" {% if f.cycle_tracking %}checked{% endif %}> I'd like to note cycle symptoms in my check-ins (optional, separate consent; never shared).</label>
+</section>
+
+<section class="card"><h2>12. Benchmarks (optional)</h2>
   <div class="row">
     <label>FTP (W) <input name="ftp_w" type="number" value="{{ f.ftp_w or '' }}"></label>
     <label>or 20-min test avg (W) <input name="ftp_20min_w" type="number" value="{{ f.ftp_20min_w or '' }}"></label>
@@ -88,9 +140,16 @@
     <label>Swim 400 m time <input name="css_400" value="{{ f.css_400 }}" placeholder="7:20"></label>
     <label>Swim 200 m time <input name="css_200" value="{{ f.css_200 }}" placeholder="3:25"></label>
   </div>
-  <p class="small muted">Race-based numbers are saved as estimates and can be updated after a test.</p>
+  <p class="small muted">No numbers? The coach suggests simple field tests once you're cleared for hard efforts.</p>
 </section>
 
-<div class="actions"><button>Save and build my plan</button></div>
+<section class="card"><h2>13. How should your coach talk to you?</h2>
+  <div class="row">
+    <label>Tone <select name="coach_tone">{% for v,t in [("supportive","Supportive"),("direct","Direct, no fluff")] %}<option value="{{ v }}" {% if f.coach_tone == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Detail <select name="detail_level">{% for v,t in [("short","Short answers"),("detailed","Explain the why")] %}<option value="{{ v }}" {% if f.detail_level == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  </div>
+</section>
+
+<div class="actions"><button>Save</button></div>
 </form>
 {% endblock %}

@@ -30,6 +30,7 @@ KIND_PURPOSES: dict[SessionKind, tuple[str, ...]] = {
     SessionKind.RACE_PACE: ("race_pace",),
     SessionKind.TECHNIQUE: ("technique",),
     SessionKind.BRICK: ("brick",),
+    SessionKind.TEST: ("test",),
 }
 
 STIMULUS: dict[str, str] = {
@@ -43,6 +44,7 @@ STIMULUS: dict[str, str] = {
     "race_pace": "Race-specific pacing, position, and fueling rehearsal.",
     "technique": "Skill and efficiency; low physiological load.",
     "brick": "Running off the bike: transition rhythm and race-specific tolerance.",
+    "test": "Field test: sets your training zones so every session targets the right intensity.",
 }
 
 

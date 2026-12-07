@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from zoneinfo import available_timezones
 
 import markdown
 from fastapi import APIRouter, File, Form, Request, UploadFile
@@ -30,14 +31,18 @@ from enduranceos.domain.readiness import PainQuality, Symptom
 from enduranceos.domain.strength.interference import Priority
 from enduranceos.services import coaching, insights, matching, plan, sync
 from enduranceos.services.profile import (
+    BODY_AREAS_FORM,
+    SCREENING_QUESTIONS,
     WEEKDAYS,
     DayForm,
     ProfileForm,
+    age,
     classification,
+    coaching_flags,
     latest_profile,
     save_profile,
 )
-from enduranceos.web.app import NotLoggedIn, UserId, templates
+from enduranceos.web.app import NotLoggedIn, UserId, redirect, render
 
 router = APIRouter()
 MAX_UPLOAD = 20 * 1024 * 1024
@@ -51,14 +56,14 @@ def load_user(s: Session, user_id: int) -> User:
 
 
 def page(request: Request, name: str, user: User, **ctx: Any) -> Response:
-    return templates.TemplateResponse(
-        request, name, {"user": user, "today": sync.now_local_date(user), **ctx}
-    )
+    """Render a page for the logged-in athlete (flash messages handled by render)."""
+    ctx.pop("msg", None)  # messages arrive via the flash cookie, never via the URL
+    return render(request, name, {"user": user, "today": sync.now_local_date(user), **ctx})
 
 
 def back(url: str, msg: str = "") -> Response:
-    sep = "&" if "?" in url else "?"
-    return RedirectResponse(f"{url}{sep}msg={msg}" if msg else url, status_code=303)
+    """Redirect to a same-site path with an optional one-time message."""
+    return redirect(url, msg)
 
 
 # ------------------------------------------------------------------ dashboard
@@ -79,6 +84,11 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
         plan.ensure_weeks(s, user, p, today)
         view = coaching.today_view(s, user, today)
         recent = coaching.recent_results(s, user, today)
+        form = latest_profile(s, user.id)
+        flags = coaching_flags(form) if form else []
+        from enduranceos.services import testing
+
+        tests = testing.suggestions(s, user, today)
         pending = [(r, coaching.explain_recommendation(r)) for r in view.pending]
         return page(
             request,
@@ -88,6 +98,8 @@ def dashboard(request: Request, user_id: UserId, msg: str = "") -> Response:
             has_plan=p is not None,
             pending=pending,
             recent=recent,
+            flags=flags,
+            tests=tests,
             msg=msg,
         )
 
@@ -111,6 +123,8 @@ def onboarding(request: Request, user_id: UserId) -> Response:
             strength_levels=list(StrengthExperience),
             priorities=list(Priority),
             cls=classification(form),
+            screening_questions=SCREENING_QUESTIONS,
+            body_areas=BODY_AREAS_FORM,
         )
 
 
@@ -119,6 +133,7 @@ EQUIPMENT_FIELDS = (
     "hr_strap",
     "power_meter",
     "indoor_trainer",
+    "treadmill",
     "bike",
     "running_shoes",
     "pool_access",
@@ -157,6 +172,13 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
 
     def whole(key: str) -> int:
         return int(num(key) or 0)
+
+    def choice(key: str, allowed: tuple[str, ...], default: str) -> str:
+        value = get(key, default)
+        return value if value in allowed else default  # only known values are stored
+
+    def picked(key: str, allowed: Any) -> list[str]:
+        return [str(x) for x in raw.getlist(key) if str(x) in allowed]
 
     days = [
         DayForm(
@@ -205,7 +227,48 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
         race_time=get("race_time"),
         css_400=get("css_400"),
         css_200=get("css_200"),
+        # personal / health / lifestyle / nutrition / preferences
+        sex=choice("sex", ("female", "male", "other", "prefer_not"), "prefer_not"),
+        resting_hr_bpm=num("resting_hr_bpm"),
+        screening=picked("screening", SCREENING_QUESTIONS),
+        medical_clearance=bool(raw.get("medical_clearance")),
+        hr_medication=bool(raw.get("hr_medication")),
+        current_pain_areas=picked("current_pain_areas", BODY_AREAS_FORM),
+        injury_history_areas=picked("injury_history_areas", BODY_AREAS_FORM),
+        sleep_hours=num("sleep_hours"),
+        work_type=choice("work_type", ("desk", "standing", "physical", "shift"), "desk"),
+        life_stress=min(5, max(1, whole("life_stress") or 2)),
+        travel=choice("travel", ("rarely", "monthly", "weekly"), "rarely"),
+        diet=choice("diet", ("omnivore", "vegetarian", "vegan", "other"), "omnivore"),
+        allergies=get("allergies")[:300],
+        gi_sensitive=bool(raw.get("gi_sensitive")),
+        caffeine=choice("caffeine", ("none", "some", "daily"), "some"),
+        practised_carbs_g_per_h=min(120, whole("practised_carbs_g_per_h")),
+        salty_sweater=bool(raw.get("salty_sweater")),
+        body_goal=choice("body_goal", ("maintain", "gain_muscle", "reduce"), "maintain"),
+        cycle_tracking=bool(raw.get("cycle_tracking")),
+        cycle_regular=choice("cycle_regular", ("yes", "no", "not_applicable"), "not_applicable"),
+        years_swim=num("years_swim") or 0,
+        years_bike=num("years_bike") or 0,
+        years_run=num("years_run") or 0,
+        years_strength=num("years_strength") or 0,
+        past_races=get("past_races")[:500],
+        swim_continuous_m=whole("swim_continuous_m"),
+        open_water_experience=bool(raw.get("open_water_experience")),
+        run_weekly_km=num("run_weekly_km") or 0,
+        squat_5rm_kg=num("squat_5rm_kg"),
+        deadlift_5rm_kg=num("deadlift_5rm_kg"),
+        bench_5rm_kg=num("bench_5rm_kg"),
+        preferred_long_day=whole("preferred_long_day") if get("preferred_long_day") else None,
+        why=get("why")[:500],
+        coach_tone=choice("coach_tone", ("supportive", "direct"), "supportive"),
+        detail_level=choice("detail_level", ("short", "detailed"), "short"),
     )
+    if form.timezone not in available_timezones():
+        form = form.model_copy(update={"timezone": "UTC"})
+    years = age(form)
+    if years is not None and years < 18:
+        return back("/onboarding", "EnduranceOS is for adults (18+).")
     with db.session() as s:
         user = load_user(s, user_id)
         save_profile(s, user, form)
@@ -617,6 +680,8 @@ def settings_connections(
 def sync_now(user_id: UserId) -> Response:
     with db.session() as s:
         user = load_user(s, user_id)
+        if sync.recently_synced(user):
+            return back("/settings", "Synced moments ago; try again in a couple of minutes.")
         result = sync.sync_user(s, user)
     return back("/settings", f"Sync finished: {result.text()}")
 

@@ -90,6 +90,7 @@ REASON_TEXT: dict[str, str] = {
     "STRENGTH_TECHNIQUE_REGRESS": "Technique broke down: reduce the weight and own the movement.",
     "STRENGTH_DELOAD_REPEATED_STRUGGLE": "Repeated tough sessions: a lighter week will help you bounce back.",
     "STRENGTH_PAIN_OR_READINESS_STOP": "Pain or a safety stop: no loading today.",
+    "STRENGTH_START_FROM_KNOWN_LIFT": "Starting load estimated from the lift you entered in your profile; adjust to hit the target reps in reserve.",
     "STRENGTH_NEW_EXERCISE_FAMILIARIZE": "New exercise: learn it with light weight first (no max testing).",
     # plan
     "PLAN_RECOVERY_WEEK": "Recovery week: lower volume so your body can absorb the training.",
@@ -106,6 +107,9 @@ REASON_TEXT: dict[str, str] = {
     "PLAN_SESSION_KIND_DOWNGRADED_TO_FIT": "A session was made easier because the slot was short.",
     "PLAN_FREQUENCY_REDUCED_FOR_MIN_DURATION": "Fewer, longer sessions so each one is worthwhile.",
     "PLAN_ENDURANCE_LIMITED_BY_STRENGTH_TIME": "Strength sessions use part of your weekly time.",
+    "PLAN_CONSERVATIVE_LIFESTYLE": "Short sleep, high stress or shift work: training builds more gradually.",
+    "PLAN_RUNS_PAUSED_FOR_PAIN": "Runs are replaced with riding while you have lower-limb pain; get it assessed if it persists.",
+    "PLAN_INTENSITY_HELD_FOR_CLEARANCE": "Your health screening suggests checking with a doctor first; hard sessions are held until you confirm clearance.",
     "PLAN_PROGRESSION_HELD": "Last week was tough (fatigue, pain or missed sessions), so this week doesn't increase volume.",
     "RUN_SINGLE_SESSION_SPIKE": "This run is much longer than your longest run in the last 30 days.",
     "RUN_KEY_SESSIONS_ADJACENT": "Two hard or long runs on consecutive days increase injury risk.",

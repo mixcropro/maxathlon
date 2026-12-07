@@ -107,6 +107,13 @@ class AthleteProfile:
     strength_sessions_per_week: int = 2
     masters: bool = False  # >= 50 years old: more conservative defaults, not exclusion
     week_starts_on: int = 0
+    # From health screening: until a clinician has cleared hard training, no intensity.
+    intensity_cleared: bool = True
+    # Body areas with current pain/injury (normalized keys, e.g. "knee", "ankle_achilles").
+    restricted_areas: frozenset[str] = frozenset()
+    preferred_long_day: int | None = None  # 0=Mon .. 6=Sun
+    # Short sleep, high life stress or shift work: progress more conservatively.
+    conservative_progression: bool = False
 
     def level(self, sport: Sport) -> Level:
         return self.levels.get(sport, Level.BEGINNER)

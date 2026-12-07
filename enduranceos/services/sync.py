@@ -235,6 +235,19 @@ def sync_user(s: Session, user: User) -> SyncResult:
     return total
 
 
+MANUAL_SYNC_MIN_INTERVAL = timedelta(minutes=2)
+
+
+def recently_synced(user: User) -> bool:
+    """Throttle manual syncs so the app can't be used to hammer provider APIs."""
+    last = user.last_sync_at
+    if last is None:
+        return False
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=utcnow().tzinfo)
+    return utcnow() - last < MANUAL_SYNC_MIN_INTERVAL
+
+
 def sync_due(user: User, minutes: int = 30) -> bool:
     if not (user.garmin_key_encrypted or user.intervals_key_encrypted):
         return False
@@ -251,6 +264,8 @@ def import_file(s: Session, user: User, data: bytes) -> str:
         parsed = parse_activity_file(data, user.timezone)
     except ImportRejected as exc:
         return f"Import rejected: {exc}"
+    except Exception:  # noqa: BLE001 - malformed files must never crash the app
+        return "Import rejected: the file could not be read."
     outcome = store_activity(
         s,
         user.id,

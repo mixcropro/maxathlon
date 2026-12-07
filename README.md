@@ -29,7 +29,7 @@ OpenAI-compatible endpoint), or choose "No AI".
 | **Race** | Pacing ranges from your FTP/CSS/race results, race fuelling timeline, countdown, checklists, contingencies |
 | **Progress** | Weekly volume by sport, fitness/fatigue/form, benchmarks, run paces, running efficiency, weekly review, "how you respond to training" observations |
 | **Knowledge** | 38 articles across training, swimming, cycling, running, strength, recovery, nutrition, race, injury and equipment, with references |
-| **Account & privacy** | Login with lockout after repeated failures, consent at sign-up, change password, sign out on all devices, download all your data (JSON), permanently delete your account; API keys encrypted and never shown again |
+| **Account & privacy** | Email verification, password reset by email, login with lockout after repeated failures, consent and 18+ at sign-up, change password, sign out on all devices, download all your data (JSON), permanently delete your account; API keys encrypted and never shown again |
 | **Optional manual data** | Upload a FIT/GPX/TCX file or past strength history if something wasn't recorded on Garmin |
 
 ## Garmin: automatic sync
@@ -57,6 +57,10 @@ athletes connect their Garmin requires Garmin's Business program.
    - `APP_SECRET_KEY` = 40+ random characters (e.g. `python -c "import secrets;print(secrets.token_urlsafe(40))"`)
    - `CRON_SECRET` = another random string
    - `INVITE_CODE` = optional; set it to keep registration private
+   - `PUBLIC_BASE_URL` = your app URL (used in email links)
+   - Email for verification/password reset: `EMAIL_BACKEND=smtp` with `SMTP_HOST`, `SMTP_USER`,
+     `SMTP_PASSWORD`, `EMAIL_FROM` (e.g. Gmail with an app password), or `EMAIL_BACKEND=resend`
+     with `RESEND_API_KEY`
 5. **Deploy**, open the URL, create your account, fill in the profile → your plan is generated.
 6. Frequent sync (free): in GitHub **Settings → Secrets → Actions** add `APP_URL`
    (your Vercel URL) and `CRON_SECRET`. The included workflow `.github/workflows/sync.yml`
@@ -70,11 +74,15 @@ uv sync
 uv run uvicorn app:app --reload     # http://127.0.0.1:8000
 ```
 
-No database setup needed locally (SQLite file). Checks:
+No database setup needed locally (SQLite file). Emails (verification, reset) are printed in
+the terminal in development. Checks:
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run mypy enduranceos app.py && uv run pytest
 ```
+
+Reviews: `docs/COACHING_TEAM_REVIEW.md` (what each coaching specialist needs and what's built)
+and `docs/SECURITY_REVIEW.md`.
 
 ## Code map (one Python package)
 

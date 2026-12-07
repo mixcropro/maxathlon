@@ -18,6 +18,10 @@
 <table><tr><th>What</th><th>Value</th><th>Date</th><th>Source</th></tr>{% for a in p.anchors|reverse %}<tr><td>{{ a.type.replace("_"," ") }}</td><td>{{ a.value }}</td><td>{{ a.date }}</td><td class="small">{{ a.how }}</td></tr>
 {% else %}<tr><td colspan="4" class="muted">Add a race result or test in your profile.</td></tr>{% endfor %}</table>
 {% if p.paces %}<h3>Run training paces</h3><div class="metrics">{% for k,v in p.paces.items() %}<div class="metric"><span class="small muted">{{ k }}</span><b>{{ v }}</b></div>{% endfor %}</div><p class="provenance">Estimated from your race result (Daniels VDOT).</p>{% endif %}</section>
+<section class="card"><h2>Your training zones</h2>
+{% for z in p.zones %}<h3>{{ z.name }}</h3><table>{% for label, rng in z.rows %}<tr><td>{{ label }}</td><td>{{ rng }}</td></tr>{% endfor %}</table><p class="provenance">Source: {{ z.source }}</p>
+{% else %}<p class="muted">No benchmarks yet. Add a race result in your profile or do a field test (the dashboard suggests one).</p>{% endfor %}
+</section>
 {% if p.efficiency %}<section class="card"><h2>Running efficiency</h2>
 <table><tr><th>Date</th><th>Pace</th><th>Avg HR</th><th>m per heartbeat</th></tr>{% for e in p.efficiency|reverse %}<tr><td>{{ e.day }}</td><td>{{ e.pace }}</td><td>{{ e.hr }}</td><td>{{ e.m_per_beat }}</td></tr>{% endfor %}</table>
 <p class="provenance">Higher m/beat at similar effort usually means better aerobic fitness; heat, hills and fatigue confound it.</p></section>{% endif %}

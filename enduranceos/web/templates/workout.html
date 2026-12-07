@@ -58,6 +58,18 @@
 </table><p class="small"><a href="/strength">Log your sets</a> so progression can adapt.</p></section>
 {% endif %}
 
+{% if w.kind == "test" %}
+<section class="card"><h2>Test result</h2>
+  {% if w.feedback.test_result %}<p><b>{{ w.feedback.test_result }}</b></p>{% endif %}
+  <form method="post" action="/workout/{{ w.id }}/test-result" class="stack"><div class="row">
+  {% if w.sport == "bike" %}<label>Average power of the 20 minutes (W) <input name="avg_power_w" type="number" required></label>
+  {% elif w.sport == "run" %}<label>Distance in 30 minutes (km) <input name="distance_km" type="number" step="0.01" required></label>
+    <label>Average HR, last 20 minutes (optional) <input name="avg_hr_last20" type="number"></label>
+  {% else %}<label>400 m time (m:ss) <input name="swim_400" placeholder="7:20" required></label><label>200 m time (m:ss) <input name="swim_200" placeholder="3:25" required></label>{% endif %}
+  </div><div class="actions"><button>Save result and update my zones</button></div></form>
+</section>
+{% endif %}
+
 {% if c.fueling %}<section class="card"><h2>Fuelling</h2><p>{{ c.fueling }}</p></section>{% endif %}
 
 <section class="card"><h2>Adjust this session</h2>

@@ -13,7 +13,16 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from enduranceos.content.loader import load_catalog, load_strength_templates, load_workout_library
-from enduranceos.db import AuditEvent, CheckIn, Plan, User, Workout, WorkoutVersion
+from enduranceos.db import (
+    Activity,
+    AuditEvent,
+    CheckIn,
+    Plan,
+    User,
+    Workout,
+    WorkoutVersion,
+    utcnow,
+)
 from enduranceos.domain.activity import Sport
 from enduranceos.domain.athlete import AthleteProfile, Level
 from enduranceos.domain.explain import describe, describe_all
@@ -329,6 +338,7 @@ def strength_suggestions(s: Session, user_id: int, content: dict[str, Any]) -> l
 
     history = data.strength_history(s, user_id)
     catalog = load_catalog()
+    form = latest_profile(s, user_id)
     out = []
     for ex in content.get("strength", []):
         past = [h for h in history if h.exercise_key == ex["key"]]
@@ -342,17 +352,54 @@ def strength_suggestions(s: Session, user_id: int, content: dict[str, Any]) -> l
             ex["rir_max"],
             last_load,
         )
-        decision = next_prescription(rx, past, catalog.get(ex["key"]).increment_kg)
+        increment = catalog.get(ex["key"]).increment_kg
+        decision = next_prescription(rx, past, increment)
         nxt = decision.next
+        load = nxt.load_kg if nxt else None
+        codes = list(decision.reason_codes)
+        if not past and (
+            start := _start_from_known_lift(form, ex["key"], ex["rep_max"], increment)
+        ):
+            load = start
+            codes = ["STRENGTH_START_FROM_KNOWN_LIFT"]
         out.append(
             {
                 **ex,
-                "suggested_load_kg": nxt.load_kg if nxt else None,
-                "advice_codes": list(decision.reason_codes),
+                "suggested_load_kg": load,
+                "advice_codes": codes,
                 "action": decision.action.value,
             }
         )
     return out
+
+
+# Exercise -> (profile 5RM field, fraction of that lift). Conservative starting estimates.
+KNOWN_LIFT_MAP = {
+    "back_squat": ("squat_5rm_kg", 1.0),
+    "front_squat": ("squat_5rm_kg", 0.8),
+    "goblet_squat": ("squat_5rm_kg", 0.3),
+    "deadlift": ("deadlift_5rm_kg", 1.0),
+    "trap_bar_deadlift": ("deadlift_5rm_kg", 1.0),
+    "romanian_deadlift": ("deadlift_5rm_kg", 0.6),
+    "bench_press": ("bench_5rm_kg", 1.0),
+}
+
+
+def _start_from_known_lift(
+    form: ProfileForm | None, key: str, rep_max: int, increment: float | None
+) -> float | None:
+    """First working load from a known 5RM: ~85% for sets of 6-8 (more for fewer reps),
+    rounded down to the equipment increment. Labelled as an estimate."""
+    if form is None or key not in KNOWN_LIFT_MAP:
+        return None
+    field_name, fraction = KNOWN_LIFT_MAP[key]
+    five_rm = getattr(form, field_name)
+    if not five_rm:
+        return None
+    percent = 0.9 if rep_max <= 5 else 0.85 if rep_max <= 8 else 0.75
+    load = five_rm * fraction * percent
+    step = increment or 2.5
+    return float(int(load / step) * step)
 
 
 def set_status(
@@ -363,7 +410,37 @@ def set_status(
         return
     w.status = status
     w.feedback = {**w.feedback, **{k: v for k, v in feedback.items() if v not in (None, "")}}
+    rpe = _rpe(feedback.get("rpe"))
+    linked = s.get(Activity, w.feedback["activity_id"]) if w.feedback.get("activity_id") else None
+    if linked is not None and linked.user_id == user_id and rpe is not None:
+        linked.rpe = rpe  # session RPE -> training load even without power/pace/HR
+    elif status == "completed" and linked is None:
+        # Done without a Garmin recording (e.g. gym): log it so it counts in load and volume.
+        content, _ = current_content(s, w)
+        act = Activity(
+            user_id=user_id,
+            source="manual",
+            external_id=f"workout-{w.id}",
+            sport=w.sport,
+            start_utc=utcnow(),
+            local_date=w.local_date,
+            duration_s=float(content.get("duration_s", 3600)),
+            rpe=rpe,
+            title=content.get("title", "")[:200],
+            workout_id=w.id,
+        )
+        s.add(act)
+        s.flush()
+        w.feedback = {**w.feedback, "activity_id": act.id}
     s.add(AuditEvent(user_id=user_id, action=f"workout.{status}", subject=f"workout:{w.id}"))
+
+
+def _rpe(value: Any) -> float | None:
+    try:
+        rpe = float(value)
+    except (TypeError, ValueError):
+        return None
+    return rpe if 0 <= rpe <= 10 else None
 
 
 def form_for(s: Session, user_id: int) -> ProfileForm | None:
@@ -548,6 +625,10 @@ def add_workout(
         minutes * 60,
         start_time,
         key=kind in QUALITY_KINDS,
+        # Strength sessions need a demand profile; refined below once the session is built.
+        strength=StrengthDemand(DemandLevel.MODERATE, DemandLevel.MODERATE)
+        if sport == Sport.STRENGTH
+        else None,
         source=PlanSource.MANUAL,
         title=title,
     )
