@@ -1,0 +1,9 @@
+{
+  "name": "@enduranceos/research-tools",
+  "private": true,
+  "type": "module",
+  "description": "Coding-agent research tools (web search/fetch, PubMed). Dev tooling only, not app runtime.",
+  "scripts": {
+    "test": "node --test research-core.test.mjs"
+  }
+}

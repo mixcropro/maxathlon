@@ -109,6 +109,8 @@ importers:
 
   services/coaching: {}
 
+  tools/research: {}
+
 packages:
 
   '@adobe/css-tools@4.5.0':

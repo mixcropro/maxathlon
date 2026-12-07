@@ -336,3 +336,22 @@ Milestones: Foundation, Invite Alpha, Deterministic Coach, Data Alpha, AI Alpha,
 ## 13. What to ask Opus 5.5 versus a cheaper model
 
 Use Opus for architecture-sensitive slices, migrations/authorization review, deterministic coaching/strength logic, complex provider mapping, AI orchestration, and broad refactors. Use a faster/lower-cost model for localized UI copy, straightforward tests, documentation formatting, and isolated mechanical edits—still under CI/review. The repository contract and tests matter more than model prestige.
+## 14. Personal fast-track (added 2026-12-07, owner instruction: build all capabilities)
+
+Domain logic is built first as pure, tested modules so every later surface (API, worker, UI,
+AI) reuses it. Order:
+
+- **F1 Domain core:** units/provenance, anchor estimators and zones, load metrics (NP/IF/TSS,
+  run/swim threshold load, sRPE), PMC (CTL/ATL/TSB), decoupling, run spike check.
+- **F2 Readiness v1:** hierarchy with hard stops, personal baselines, unknown handling.
+- **F3 Strength engine:** reviewed-draft exercise catalog, equipment filter, substitution,
+  double progression, deload, interference/placement validator.
+- **F4 Planning:** phases, weekly builder from availability/priorities, validators,
+  substitutions (time/equipment/pain), missed-no-makeup, external-plan arbitration.
+- **F5 Ingestion:** CSV/Sheets strength + planned-session import, FIT parsing, Intervals.icu
+  adapter (fake-tested), dedupe.
+- **F6 Persistence/API:** PostgreSQL schema, tenancy/authorization, recommendation workflow.
+- **F7 Web UI:** dashboard, calendar, workout detail, strength logger, analytics, readiness.
+- **F8 Optional AI:** provider port, scoped tools, schema-validated proposals.
+
+Each step keeps the Definition of Done in TEST_STRATEGY.

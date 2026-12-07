@@ -18,3 +18,14 @@ _Needs owner decision_ must be confirmed before the affected epic is implemented
 | C10 | TSB convention is left open ("previous-day chronic minus acute" given as an example). | Same-day vs previous-day conventions give different numbers. | Use previous-day CTL − previous-day ATL; formula versioned. ADR when metrics land. | Epic 4 | Proposed |
 | C11 | Brief plan goals include single-sport improvement and strength-only development; COACHING_ENGINE archetypes are triathlon-centric. | Scope gap, not a contradiction. | Model goals generically (`goal_type` enum) from Epic 1; single-sport archetypes in Epic 4. | Epic 4 | Noted |
 | C12 | Brief §20 (testing requirements) is truncated after "Integration tests". | Possible missing requirements. | Apply TEST_STRATEGY.md in full until the remainder is supplied. | — | _Needs owner input_ |
+
+## Gaps found in the original spec (added 2026-12-07)
+
+| # | Gap | Resolution | Status |
+|---|---|---|---|
+| G1 | Spec assumes EnduranceOS authors the plan; real athletes often follow external plans (gym sheet, MyWhoosh FTP plan, LLM-written run/swim). | **Plan sources**: workouts can be `engine`, `manual`, or `external_import`. The engine acts as arbiter: cross-discipline load, interference, spacing, readiness. It may propose changes to imported sessions via the same Recommendation flow. | Accepted |
+| G2 | No spreadsheet/CSV import (strength logs, planned sessions). | CSV import (Google Sheets "Download as CSV"/published CSV URL) with a declared column mapping; rows validated, provenance `athlete_reported`. | Accepted |
+| G3 | Strength treated as support only; no hybrid priority. | Athlete `discipline_priorities` (endurance-first / balanced / strength-first) feeds placement scoring and conflict resolution. | Accepted |
+| G4 | Anchors not estimated from data/races. | Anchor estimators (VDOT/threshold pace from race, FTP from 20-min test, CSS from 400/200) produce `estimated` anchors pending athlete confirmation. | Accepted |
+| G5 | Garmin value arrives late (Epic 5–6). | Personal fast-track: Intervals.icu (syncs from Garmin) + FIT upload moved earlier. | Accepted |
+| G6 | No single-session run spike or evidence ledger. | See `docs/research/EVIDENCE_LEDGER.md` (EV-05 etc.). | Accepted |
