@@ -97,6 +97,7 @@ REASON_TEXT: dict[str, str] = {
     "STRENGTH_DELOAD_REPEATED_STRUGGLE": "Repeated tough sessions: a lighter week will help you bounce back.",
     "STRENGTH_PAIN_OR_READINESS_STOP": "Pain or a safety stop: no loading today.",
     "STRENGTH_START_FROM_KNOWN_LIFT": "Starting load estimated from the lift you entered in your profile; adjust to hit the target reps in reserve.",
+    "STRENGTH_START_FROM_YOUR_SHEET": "Starting from the weight in your routine/sheet; once you log it, targets follow your sessions.",
     "STRENGTH_NEW_EXERCISE_FAMILIARIZE": "New exercise: learn it with light weight first (no max testing).",
     # plan
     "PLAN_RECOVERY_WEEK": "Recovery week: lower volume so your body can absorb the training.",

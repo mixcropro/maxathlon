@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ "Edit " ~ r.name if r else "New routine" }}</h1>
+<form method="post" action="/strength/routine" class="stack card">
+  {% if r %}<input type="hidden" name="routine_id" value="{{ r.id }}">{% endif %}
+  <label>Name (e.g. Push, Legs, Upper A, Full body) <input name="name" maxlength="60" required value="{{ r.name if r else '' }}"></label>
+  <p class="small muted">Exercises in the order you do them. Leave a row's exercise empty to remove it. RIR = reps in reserve: how many more reps you could have done (2 = hard but clean).</p>
+  <table>
+    <tr><th>Exercise</th><th>Sets</th><th>Reps min</th><th>Reps max</th><th>RIR</th><th>Weight step kg</th><th>Start kg</th></tr>
+    {% for e in rows %}{% set i = loop.index0 %}
+    <tr>
+      <td><select name="ex{{ i }}"><option value="">-</option>{% for ex in catalog %}<option value="{{ ex.key }}" {% if e and e.exercise_key == ex.key %}selected{% endif %}>{{ ex.name }}</option>{% endfor %}</select></td>
+      <td><input name="sets{{ i }}" type="number" min="1" max="10" value="{{ e.sets if e else 3 }}"></td>
+      <td><input name="rmin{{ i }}" type="number" min="1" max="50" value="{{ e.rep_min if e else 8 }}"></td>
+      <td><input name="rmax{{ i }}" type="number" min="1" max="50" value="{{ e.rep_max if e else 12 }}"></td>
+      <td><input name="rir{{ i }}" type="number" min="0" max="5" step="0.5" value="{{ e.rir|num if e else 2 }}"></td>
+      <td><input name="inc{{ i }}" type="number" min="0.25" max="50" step="0.25" value="{{ e.increment_kg|num if e else '' }}" placeholder="auto"></td>
+      <td><input name="kg{{ i }}" type="number" min="0" max="500" step="0.25" value="{{ e.start_load_kg|num if e else '' }}" placeholder="from history"></td>
+    </tr>{% endfor %}
+  </table>
+  <p class="small muted">Up to {{ max_rows }} exercises: save, then edit again for more rows. "Start kg" is only used until you've logged the exercise once. Missing an exercise? Add it under "My own exercises" on the Strength page.</p>
+  <div class="actions"><button>Save routine</button><a class="btn secondary-btn" href="/strength">Cancel</a></div>
+</form>
+<section class="card small"><h2>How the coach progresses it</h2>
+<ul>
+  <li>Each exercise: when every set reaches the top of the rep range at the target effort with good form, the weight goes up by one step and reps start again at the bottom. Otherwise aim for one more rep per set.</li>
+  <li>Form breaking down or sets much harder than planned: the weight comes down slightly. Two tough sessions in three: a lighter deload session.</li>
+  <li>Pain 4/10 or more in a set: that exercise stops; current pain areas are never loaded.</li>
+  <li>Near races and in taper the coach keeps your routine but trims volume; heavy leg days are kept away from key runs and rides.</li>
+</ul></section>
+{% endblock %}

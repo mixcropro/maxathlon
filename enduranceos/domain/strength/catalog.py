@@ -21,10 +21,20 @@ class Pattern(StrEnum):
     CORE_STABILIZATION = "core_stabilization"
     SHOULDER_SCAPULAR = "shoulder_scapular"
     PLYOMETRIC = "plyometric"
+    # Single-joint gym work (curls, raises, extensions); counted by body half for interference.
+    UPPER_ISOLATION = "upper_isolation"
+    LOWER_ISOLATION = "lower_isolation"
 
 
 LOWER_BODY_PATTERNS = frozenset(
-    {Pattern.SQUAT, Pattern.HINGE, Pattern.LUNGE, Pattern.CALF_ANKLE, Pattern.PLYOMETRIC}
+    {
+        Pattern.SQUAT,
+        Pattern.HINGE,
+        Pattern.LUNGE,
+        Pattern.CALF_ANKLE,
+        Pattern.PLYOMETRIC,
+        Pattern.LOWER_ISOLATION,
+    }
 )
 UPPER_BODY_PATTERNS = frozenset(
     {
@@ -33,6 +43,7 @@ UPPER_BODY_PATTERNS = frozenset(
         Pattern.HORIZONTAL_PULL,
         Pattern.VERTICAL_PULL,
         Pattern.SHOULDER_SCAPULAR,
+        Pattern.UPPER_ISOLATION,
     }
 )
 

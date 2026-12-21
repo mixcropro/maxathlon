@@ -20,6 +20,7 @@ from enduranceos.db import (
     AuthToken,
     ChatMessage,
     CheckIn,
+    CustomExercise,
     LoginAttempt,
     Plan,
     Profile,
@@ -29,6 +30,7 @@ from enduranceos.db import (
     RecommendationRow,
     ReturnPlan,
     StrengthLog,
+    StrengthRoutine,
     User,
     WellnessDay,
     Workout,
@@ -91,6 +93,8 @@ USER_TABLES = (
     Race,
     ReturnPlan,
     ProfileSuggestion,
+    StrengthRoutine,
+    CustomExercise,
 )
 
 

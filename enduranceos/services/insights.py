@@ -166,6 +166,27 @@ def review_last_week(s: Session, user: User, today: date) -> dict[str, Any]:
     }
 
 
+def logged_nutrition(s: Session, user_id: int, day: date) -> dict[str, Any] | None:
+    """Logged daily kcal and macros from Intervals.icu / wellness sync, if any."""
+    rows = list(
+        s.scalars(
+            select(WellnessDay)
+            .where(WellnessDay.user_id == user_id, WellnessDay.day == day)
+            .order_by(WellnessDay.id.desc())
+        )
+    )
+    for row in rows:
+        if any(v is not None for v in (row.kcal_consumed, row.carbs_g, row.protein_g, row.fat_g)):
+            return {
+                "kcal": round(row.kcal_consumed) if row.kcal_consumed is not None else None,
+                "carbs_g": round(row.carbs_g) if row.carbs_g is not None else None,
+                "protein_g": round(row.protein_g) if row.protein_g is not None else None,
+                "fat_g": round(row.fat_g) if row.fat_g is not None else None,
+                "source": row.source,
+            }
+    return None
+
+
 def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
     form = latest_profile(s, user.id)
     workouts = [
@@ -223,6 +244,8 @@ def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
             caffeine=form.caffeine,
             body_goal=form.body_goal,
         )
+    conditions = frozenset(form.medical_conditions) if form else frozenset()
+    intake = None if "eating_disorder" in conditions else logged_nutrition(s, user.id, today)
     return {
         "personal": personal,
         "load": plan.load.value,
@@ -233,6 +256,7 @@ def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
         "referrals": list(plan.referrals),
         "sessions": sessions,
         "mass_known": bool(mass),
+        "intake": intake,
     }
 
 

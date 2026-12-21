@@ -9,7 +9,7 @@ from enduranceos import db
 from enduranceos.db import Activity
 from enduranceos.domain.activity import Sport
 from enduranceos.domain.schedule import SessionKind
-from enduranceos.services import calendar, coaching, matching, plan, sync
+from enduranceos.services import calendar, coaching, matching, plan, strength, sync
 from enduranceos.web.app import UserId
 from enduranceos.web.pages import back, load_user, page
 
@@ -122,6 +122,7 @@ def day_page(request: Request, user_id: UserId, day: str, msg: str = "") -> Resp
             checkin=checkin,
             readiness=readiness,
             kinds=ADDABLE_KINDS,
+            routines=strength.routines(s, user.id),
             msg=msg,
             prev=(the_day - timedelta(days=1)).isoformat(),
             next=(the_day + timedelta(days=1)).isoformat(),
@@ -140,6 +141,7 @@ def add(
     minutes: int = Form(...),
     start_time: str = Form(""),
     title: str = Form(""),
+    routine_id: str = Form(""),
 ) -> Response:
     if sport not in ADDABLE_KINDS or kind not in ADDABLE_KINDS[sport] or not 10 <= minutes <= 480:
         return back(f"/day/{day}", "Choose a sport, type and 10-480 minutes.")
@@ -155,6 +157,7 @@ def add(
             minutes,
             start_time=when,
             title=title.strip()[:80],
+            routine_id=int(routine_id) if routine_id.isdigit() else None,
         )
         msg = "Session added." + (
             " Coach check: " + " ".join(warnings) if warnings else " The week looks good."

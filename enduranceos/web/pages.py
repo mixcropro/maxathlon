@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from enduranceos import db, security
 from enduranceos.ai import coach
 from enduranceos.ai.providers import PRESETS, AIError, check_custom_url
-from enduranceos.content.loader import load_catalog, load_knowledge
+from enduranceos.content.loader import load_knowledge
 from enduranceos.db import (
     Activity,
     AuditEvent,
@@ -29,7 +29,7 @@ from enduranceos.domain.explain import describe_all
 from enduranceos.domain.knowledge import search
 from enduranceos.domain.readiness import PainQuality, Symptom
 from enduranceos.domain.strength.interference import Priority
-from enduranceos.services import coaching, insights, matching, plan, sync
+from enduranceos.services import coaching, insights, matching, plan, strength, sync
 from enduranceos.services.profile import (
     BODY_AREAS_FORM,
     SCREENING_QUESTIONS,
@@ -345,7 +345,7 @@ def workout_page(request: Request, user_id: UserId, workout_id: int, msg: str = 
             c=content,
             why=describe_all(codes),
             steps=plan.render_targets(s, user.id, content),
-            strength=plan.strength_suggestions(s, user.id, content)
+            strength=plan.strength_suggestions(s, user.id, content, w.local_date)
             if content.get("strength")
             else [],
             versions=versions,
@@ -482,27 +482,13 @@ async def checkin_save(request: Request, user_id: UserId) -> Response:
 # ------------------------------------------------------------------ strength log
 
 
-@router.get("/strength")
-def strength_page(request: Request, user_id: UserId, msg: str = "") -> Response:
-    with db.session() as s:
-        user = load_user(s, user_id)
-        logs = list(
-            s.scalars(
-                select(StrengthLog)
-                .where(StrengthLog.user_id == user.id)
-                .order_by(StrengthLog.day.desc())
-                .limit(30)
-            )
-        )
-        catalog = load_catalog()
-        return page(request, "strength.html", user, logs=logs, catalog=catalog, msg=msg)
-
-
 @router.post("/strength/log")
 async def strength_log(request: Request, user_id: UserId) -> Response:
     raw = await request.form()
     key = str(raw.get("exercise", ""))
-    if key not in load_catalog():
+    with db.session() as s:
+        known = key in strength.user_catalog(s, user_id)
+    if not known:
         return back("/strength", "Choose an exercise from the list.")
     sets = []
     for i in range(1, 7):
@@ -769,5 +755,5 @@ async def import_strength(user_id: UserId, file: UploadFile = File(...)) -> Resp
     text = (await file.read(MAX_UPLOAD)).decode("utf-8", errors="replace")
     with db.session() as s:
         user = load_user(s, user_id)
-        msg = sync.import_strength_sheet(s, user, text)
+        msg = strength.import_sheet(s, user, text)
     return back("/settings", msg)

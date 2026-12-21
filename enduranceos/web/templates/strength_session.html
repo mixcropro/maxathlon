@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if stopped %}<p class="alert">No loading today (pain or a safety stop in your check-in). Rest, and see a professional if pain persists.</p>{% endif %}
+<form method="post" action="/strength/session" class="stack">
+  <input type="hidden" name="token" value="{{ token }}">
+  {% if w %}<input type="hidden" name="workout_id" value="{{ w.id }}">{% endif %}
+  {% if routine_id %}<input type="hidden" name="routine_id" value="{{ routine_id }}">{% endif %}
+  <div class="row"><label>Date <input name="day" type="date" value="{{ day }}" max="{{ today }}" required></label></div>
+  <p class="small muted">Boxes are filled with this session's targets: change them to what you actually did. Empty reps = set not done.</p>
+  {% for e in items %}{% set j = loop.index0 %}
+  <section class="card">
+    <input type="hidden" name="key{{ j }}" value="{{ e.key }}">
+    <h3>{{ e.name }}</h3>
+    <p class="small">Last time: {% if e.last %}<b>{{ e.last.text }}</b> <span class="muted">({{ e.last.day }})</span>{% else %}<span class="muted">not logged yet</span>{% endif %}<br>
+    This time: {% include "_targets.html" %}</p>
+    <p class="small muted">{{ e.advice_codes|map("reason")|join(" ") }} Target {{ e.rir_min|num }}-{{ e.rir_max|num }} reps in reserve.{% if e.cues %} {{ e.cues|join(" · ") }}{% endif %}</p>
+    {% if e.targets %}
+    <table><tr><th>Set</th><th>Reps</th><th>kg</th><th>RIR</th><th>Form broke?</th></tr>
+    {% for k in range([e.targets|length, 1]|max) %}{% set t = e.targets[k] if k < e.targets|length else none %}
+    <tr><td>{{ k + 1 }}</td>
+      <td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" value="{{ t.reps if t else '' }}"></td>
+      <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25" value="{{ t.load_kg|num if t and t.load_kg else '' }}"></td>
+      <td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td>
+      <td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>
+    {% endfor %}
+    {% if e.targets|length < max_sets %}{% set k = e.targets|length %}
+    <tr class="muted"><td>+</td><td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" placeholder="extra set"></td>
+      <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25"></td><td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td><td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>{% endif %}
+    </table>
+    <label class="small">Pain during this exercise (0-10) <input name="pain{{ j }}" type="number" min="0" max="10" value="0"></label>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <div class="row"><label>Session effort (RPE 1-10, optional) <input name="rpe" type="number" min="1" max="10"></label></div>
+  <div class="actions"><button>Save session</button><a class="btn secondary-btn" href="/strength">Cancel</a></div>
+</form>
+{% endblock %}

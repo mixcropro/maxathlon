@@ -18,6 +18,7 @@ WEB_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=WEB_DIR / "templates")  # autoescaping is on for .html
 templates.env.filters["reason"] = describe
 templates.env.filters["minutes"] = lambda s: f"{round((s or 0) / 60)} min"
+templates.env.filters["num"] = lambda v: "" if v is None else f"{round(float(v), 2):g}"
 SESSION_COOKIE = "eos_session"
 FLASH_COOKIE = "eos_flash"
 # Paths that can't carry a session yet, or are machine-to-machine.
@@ -161,12 +162,20 @@ def create_app() -> FastAPI:
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    from enduranceos.web import auth, calendar_routes, cron, pages, profile_routes
+    from enduranceos.web import (
+        auth,
+        calendar_routes,
+        cron,
+        pages,
+        profile_routes,
+        strength_routes,
+    )
 
     app.include_router(auth.router)
     app.include_router(pages.router)
     app.include_router(calendar_routes.router)
     app.include_router(profile_routes.router)
+    app.include_router(strength_routes.router)
     app.include_router(cron.router)
     if os.environ.get("APP_ENV") != "test":
         db.engine()  # create tables on startup (idempotent)

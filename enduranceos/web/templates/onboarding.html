@@ -94,7 +94,7 @@
 <section class="card"><h2>8. Strength</h2>
   <div class="row">
     <label>When sessions compete <select name="priority">{% for p in priorities %}<option value="{{ p.value }}" {% if f.priority == p %}selected{% endif %}>{{ p.value.replace("_"," ") }}</option>{% endfor %}</select></label>
-    <label>Gym sessions/week (base phase) <input name="strength_sessions" type="number" min="0" max="4" value="{{ f.strength_sessions }}"></label>
+    <label>Gym sessions/week (base phase) <input name="strength_sessions" type="number" min="0" max="7" value="{{ f.strength_sessions }}"></label>
     <label>Squat 5-rep max (kg) <input name="squat_5rm_kg" type="number" step="0.5" value="{{ f.squat_5rm_kg or '' }}"></label>
     <label>Deadlift 5-rep max (kg) <input name="deadlift_5rm_kg" type="number" step="0.5" value="{{ f.deadlift_5rm_kg or '' }}"></label>
     <label>Bench 5-rep max (kg) <input name="bench_5rm_kg" type="number" step="0.5" value="{{ f.bench_5rm_kg or '' }}"></label>

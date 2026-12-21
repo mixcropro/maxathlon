@@ -1,0 +1,6 @@
+{%- if e.targets -%}
+{%- set first = e.targets[0] -%}
+{%- set same = e.targets|map(attribute="reps")|unique|list|length == 1 -%}
+<b>{% if same %}{{ e.targets|length }} &times; {{ first.reps }}{% else %}{{ e.targets|map(attribute="reps")|join(", ") }} reps{% endif %}{% if first.load_kg %} @ {{ first.load_kg|num }} kg{% endif %}</b>
+<div class="small muted">range {{ e.rep_min }}-{{ e.rep_max }}{% if not first.load_kg %} &middot; bodyweight, or pick a weight you control{% endif %}</div>
+{%- else -%}<b>Skip today</b>{%- endif -%}

@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from enduranceos.content.loader import load_catalog, load_strength_templates, load_workout_library
+from enduranceos.content.loader import load_strength_templates, load_workout_library
 from enduranceos.db import (
     Activity,
     AuditEvent,
@@ -44,10 +44,11 @@ from enduranceos.domain.schedule import (
     SessionKind,
     StrengthDemand,
 )
+from enduranceos.domain.strength.catalog import Catalog
 from enduranceos.domain.strength.catalog import Level as DemandLevel
 from enduranceos.domain.strength.interference import Priority
-from enduranceos.domain.strength.progression import Prescription, next_prescription
-from enduranceos.domain.strength.session import build_session
+from enduranceos.domain.strength.routine import routine_context
+from enduranceos.domain.strength.session import StrengthTemplate, build_session
 from enduranceos.domain.strength.substitution import SubstitutionContext
 from enduranceos.services import data
 from enduranceos.services.profile import ProfileForm, latest_profile, to_athlete
@@ -156,6 +157,23 @@ def _held_target(s: Session, user: User, week: PlanWeek) -> tuple[PlanWeek, list
     return week, []
 
 
+def with_routines(
+    s: Session, user_id: int, athlete: AthleteProfile, week_start_day: date
+) -> tuple[AthleteProfile, Catalog, dict[str, StrengthTemplate]]:
+    """The athlete with your own strength routines (if any) for the week starting then."""
+    from enduranceos.services import strength
+
+    rot = strength.rotation_for(s, user_id, week_start_day)
+    templates = {**load_strength_templates(), **rot.templates}
+    if not rot.routines:
+        return athlete, rot.catalog, templates
+    return (
+        replace(athlete, strength_routines=rot.routines, strength_routine_start=rot.start),
+        rot.catalog,
+        templates,
+    )
+
+
 def ensure_weeks(s: Session, user: User, plan: Plan, today: date, ahead: int = 2) -> None:
     """Generate the coming weeks just in time, so each week uses your latest data.
 
@@ -195,12 +213,13 @@ def ensure_weeks(s: Session, user: User, plan: Plan, today: date, ahead: int = 2
             continue  # already generated
         taken_days = {w.local_date for w in engine}
         adjusted, extra_codes = _held_target(s, user, week)
+        week_athlete, catalog, templates = with_routines(s, user.id, athlete, week.start)
         built = build_week(
-            athlete,
+            week_athlete,
             adjusted,
             load_workout_library(),
-            load_catalog(),
-            load_strength_templates(),
+            catalog,
+            templates,
             ctx=ctx,
             races=races_near(refs, week.start, week_end),
         )
@@ -345,74 +364,16 @@ def render_targets(s: Session, user_id: int, content: dict[str, Any]) -> list[di
     return out
 
 
-def strength_suggestions(s: Session, user_id: int, content: dict[str, Any]) -> list[dict[str, Any]]:
-    """Next load/reps per exercise from logged history (double progression)."""
-    from enduranceos.content.loader import load_catalog
+def strength_suggestions(
+    s: Session, user_id: int, content: dict[str, Any], day: date | None = None
+) -> list[dict[str, Any]]:
+    """Last time and this session's targets per exercise (see services.strength)."""
+    from enduranceos.services import strength
+    from enduranceos.services.sync import now_local_date
 
-    history = data.strength_history(s, user_id)
-    catalog = load_catalog()
-    form = latest_profile(s, user_id)
-    out = []
-    for ex in content.get("strength", []):
-        past = [h for h in history if h.exercise_key == ex["key"]]
-        last_load = next((st.load_kg for h in reversed(past) for st in h.sets if st.load_kg), None)
-        rx = Prescription(
-            ex["key"],
-            ex["sets"],
-            ex["rep_min"],
-            ex["rep_max"],
-            ex["rir_min"],
-            ex["rir_max"],
-            last_load,
-        )
-        increment = catalog.get(ex["key"]).increment_kg
-        decision = next_prescription(rx, past, increment)
-        nxt = decision.next
-        load = nxt.load_kg if nxt else None
-        codes = list(decision.reason_codes)
-        if not past and (
-            start := _start_from_known_lift(form, ex["key"], ex["rep_max"], increment)
-        ):
-            load = start
-            codes = ["STRENGTH_START_FROM_KNOWN_LIFT"]
-        out.append(
-            {
-                **ex,
-                "suggested_load_kg": load,
-                "advice_codes": codes,
-                "action": decision.action.value,
-            }
-        )
-    return out
-
-
-# Exercise -> (profile 5RM field, fraction of that lift). Conservative starting estimates.
-KNOWN_LIFT_MAP = {
-    "back_squat": ("squat_5rm_kg", 1.0),
-    "front_squat": ("squat_5rm_kg", 0.8),
-    "goblet_squat": ("squat_5rm_kg", 0.3),
-    "deadlift": ("deadlift_5rm_kg", 1.0),
-    "trap_bar_deadlift": ("deadlift_5rm_kg", 1.0),
-    "romanian_deadlift": ("deadlift_5rm_kg", 0.6),
-    "bench_press": ("bench_5rm_kg", 1.0),
-}
-
-
-def _start_from_known_lift(
-    form: ProfileForm | None, key: str, rep_max: int, increment: float | None
-) -> float | None:
-    """First working load from a known 5RM: ~85% for sets of 6-8 (more for fewer reps),
-    rounded down to the equipment increment. Labelled as an estimate."""
-    if form is None or key not in KNOWN_LIFT_MAP:
-        return None
-    field_name, fraction = KNOWN_LIFT_MAP[key]
-    five_rm = getattr(form, field_name)
-    if not five_rm:
-        return None
-    percent = 0.9 if rep_max <= 5 else 0.85 if rep_max <= 8 else 0.75
-    load = five_rm * fraction * percent
-    step = increment or 2.5
-    return float(int(load / step) * step)
+    user = s.get(User, user_id)
+    today = now_local_date(user) if user else None
+    return strength.session_plan(s, user_id, content, day=day, today=today)
 
 
 def set_status(
@@ -503,7 +464,7 @@ def athlete_for_choice(user_id: int, form: ProfileForm, choice: str) -> AthleteP
     if choice == "strength":
         return replace(
             athlete,
-            strength_sessions_per_week=min(3, athlete.strength_sessions_per_week + 1),
+            strength_sessions_per_week=min(7, athlete.strength_sessions_per_week + 1),
             priority=Priority.STRENGTH_FIRST,
         )
     if choice == "time_crunched":
@@ -543,9 +504,8 @@ def plan_previews(s: Session, user: User, start: date) -> list[ChoicePreview]:
     for choice in PLAN_CHOICES:
         athlete = athlete_for_choice(user.id, form, choice.key)
         p = periodize(athlete, start)
-        first = build_week(
-            athlete, p.weeks[0], load_workout_library(), load_catalog(), load_strength_templates()
-        )
+        athlete, catalog, templates = with_routines(s, user.id, athlete, p.weeks[0].start)
+        first = build_week(athlete, p.weeks[0], load_workout_library(), catalog, templates)
         sessions = [
             f"{w.session.local_date:%a}: {w.session.sport.value} {w.session.kind.value} "
             f"{round(w.session.duration_s / 60)} min"
@@ -626,8 +586,12 @@ def add_workout(
     *,
     start_time: time | None = None,
     title: str = "",
+    routine_id: int | None = None,
 ) -> tuple[Workout, list[str]]:
-    """You add a session. The coach builds its structure from the library and checks the week."""
+    """You add a session. The coach builds its structure from the library and checks the week.
+
+    Strength: the routine you picked, else your next routine in rotation, else the coach's.
+    """
     form = latest_profile(s, user.id)
     level = to_athlete(user.id, form).level(sport) if form else Level.BEGINNER
     session = PlannedSession(
@@ -646,16 +610,29 @@ def add_workout(
         title=title,
     )
     if sport == Sport.STRENGTH:
+        from enduranceos.services import strength
+
         athlete = to_athlete(user.id, form) if form else None
         template_key = "novice_full_body_a"
         if athlete and athlete.strength_experience.value in ("intermediate", "advanced"):
             template_key = "hybrid_full_body_c_moderate"
-        built = build_session(
-            load_strength_templates()[template_key],
-            load_catalog(),
-            SubstitutionContext(equipment=athlete.equipment if athlete else frozenset()),
+        rot = strength.rotation_for(s, user.id, day)
+        templates = {**load_strength_templates(), **rot.templates}
+        chosen = f"routine:{routine_id}" if routine_id else None
+        if chosen in rot.templates:
+            template_key = chosen
+        elif rot.routines:
+            template_key = rot.routines[rot.start][0]
+        template = templates[template_key]
+        ctx = SubstitutionContext(
+            equipment=athlete.equipment if athlete else frozenset(),
+            restricted_areas=athlete.restricted_areas if athlete else frozenset(),
+            cautious_areas=athlete.injury_history_areas if athlete else frozenset(),
         )
-        session = replace(session, strength=built.demand, title=title or "Strength")
+        built = build_session(template, rot.catalog, routine_context(template, rot.catalog, ctx))
+        if template_key.startswith("routine:"):
+            session = replace(session, duration_s=template.estimated_minutes * 60)
+        session = replace(session, strength=built.demand, title=title or template.name)
         pw = PlannedWorkout(session, strength=built)
     else:
         tpl = select_template(load_workout_library(), sport, kind, level, minutes * 60)

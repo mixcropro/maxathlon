@@ -27,6 +27,8 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     event,
+    inspect,
+    text,
 )
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -173,6 +175,10 @@ class WellnessDay(Base):
     body_battery: Mapped[float | None] = mapped_column(Float, nullable=True)
     stress: Mapped[float | None] = mapped_column(Float, nullable=True)
     weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    kcal_consumed: Mapped[float | None] = mapped_column(Float, nullable=True)
+    carbs_g: Mapped[float | None] = mapped_column(Float, nullable=True)
+    protein_g: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fat_g: Mapped[float | None] = mapped_column(Float, nullable=True)
     __table_args__ = (UniqueConstraint("user_id", "day", "source"),)
 
 
@@ -195,6 +201,35 @@ class StrengthLog(Base):
     equipment_id: Mapped[str] = mapped_column(String(64), default="")
     sets: Mapped[list[Any]] = mapped_column(JSON)  # [{reps, load_kg, rir, technique_ok, pain}]
     source: Mapped[str] = mapped_column(String(32), default="manual")
+
+
+class StrengthRoutine(Base):
+    """One of your own strength days (e.g. "Push", "Legs", "Upper A"); any number of them."""
+
+    __tablename__ = "strength_routines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    position: Mapped[int] = mapped_column(Integer, default=0)  # rotation order
+    # [{exercise_key, sets, rep_min, rep_max, rir, increment_kg, start_load_kg}]
+    exercises: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+
+class CustomExercise(Base):
+    """An exercise you added that isn't in the catalog (key starts with "my_")."""
+
+    __tablename__ = "custom_exercises"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(80))
+    region: Mapped[str] = mapped_column(String(10))  # lower | upper | core | full
+    compound: Mapped[bool] = mapped_column(Boolean, default=False)
+    increment_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
 
 
 class Plan(Base):
@@ -358,8 +393,35 @@ def engine() -> Engine:
             # Enforce foreign keys (ON DELETE CASCADE) like PostgreSQL does.
             event.listen(_engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
         Base.metadata.create_all(_engine)
+        _ensure_additive_columns(_engine)
         _factory = sessionmaker(_engine, expire_on_commit=False)
     return _engine
+
+
+def _ensure_additive_columns(eng: Engine) -> None:
+    """Add columns introduced after initial DB creation (SQLite/Postgres)."""
+    insp = inspect(eng)
+    migrations: dict[str, list[tuple[str, str]]] = {
+        "users": [
+            ("session_epoch", "INTEGER NOT NULL DEFAULT 1"),
+            ("consent_at", "DATETIME"),
+            ("email_verified_at", "DATETIME"),
+        ],
+        "wellness_days": [
+            ("kcal_consumed", "FLOAT"),
+            ("carbs_g", "FLOAT"),
+            ("protein_g", "FLOAT"),
+            ("fat_g", "FLOAT"),
+        ],
+    }
+    with eng.begin() as conn:
+        for table, columns in migrations.items():
+            if not insp.has_table(table):
+                continue
+            existing = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in columns:
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 @contextmanager

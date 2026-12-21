@@ -147,12 +147,17 @@ def day_view(
         if p.workout.kind in HARD_KINDS
     )
     plan = nutrition.daily_plan(d.planned_min, hard_minutes=hard, body_mass_kg=form_weight)
+    from enduranceos.services.insights import logged_nutrition
+
+    conditions = frozenset(form.medical_conditions) if form else frozenset()
+    intake = None if "eating_disorder" in conditions else logged_nutrition(s, user.id, day)
     food = {
         "load": plan.load.value,
         "carbs": plan.carbs.text(),
         "protein": plan.protein.text(),
         "per_meal": plan.protein_per_meal.text(),
         "notes": list(plan.notes),
+        "intake": intake,
     }
     c = s.scalars(select(CheckIn).where(CheckIn.user_id == user.id, CheckIn.day == day)).first()
     return d, food, (c.data if c else None)

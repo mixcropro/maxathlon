@@ -50,12 +50,13 @@
 
 {% if strength %}
 <section class="card"><h2>Exercises</h2>
-<table><tr><th>Exercise</th><th>Sets &times; reps</th><th>Effort</th><th>Suggested load</th></tr>
+<table><tr><th>Exercise</th><th>Last time</th><th>This time</th><th>Effort</th></tr>
 {% for e in strength %}<tr><td><b>{{ e.name }}</b>{% if e.substituted_from %}<div class="provenance">swapped for your equipment/restrictions</div>{% endif %}<div class="small muted">{{ e.cues|join(" · ") }}</div></td>
-<td>{{ e.sets }} &times; {{ e.rep_min }}-{{ e.rep_max }}<div class="small muted">rest {{ e.rest_s[0] }}-{{ e.rest_s[1] }} s</div></td>
-<td>{{ e.rir_min|int }}-{{ e.rir_max|int }} reps in reserve</td>
-<td>{{ (e.suggested_load_kg|round(1) ~ " kg") if e.suggested_load_kg else "start light" }}<div class="small muted">{{ e.advice_codes|map("reason")|join(" ") }}</div></td></tr>{% endfor %}
-</table><p class="small"><a href="/strength">Log your sets</a> so progression can adapt.</p></section>
+<td class="small">{% if e.last %}{{ e.last.text }}<div class="muted">{{ e.last.day }}</div>{% else %}<span class="muted">not logged yet</span>{% endif %}</td>
+<td>{% include "_targets.html" %}<div class="small muted">rest {{ e.rest_s[0] }}-{{ e.rest_s[1] }} s</div></td>
+<td>{{ e.rir_min|int }}-{{ e.rir_max|int }} reps in reserve<div class="small muted">{{ e.advice_codes|map("reason")|join(" ") }}</div></td></tr>{% endfor %}
+</table><div class="actions"><a class="btn" href="/strength/session?workout={{ w.id }}">Log this session</a></div>
+<p class="small muted">Logging your sets sets next time's targets: more reps first, then a small weight increase.</p></section>
 {% endif %}
 
 {% if w.kind == "test" %}

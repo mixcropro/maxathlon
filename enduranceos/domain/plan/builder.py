@@ -46,6 +46,8 @@ from enduranceos.domain.schedule import (
 from enduranceos.domain.strength.catalog import Catalog
 from enduranceos.domain.strength.catalog import Level as Demand
 from enduranceos.domain.strength.interference import Priority, Severity, check_interference
+from enduranceos.domain.strength.routine import rotation as routine_rotation
+from enduranceos.domain.strength.routine import routine_context
 from enduranceos.domain.strength.session import BuiltSession, StrengthTemplate, build_session
 from enduranceos.domain.strength.substitution import SubstitutionContext
 
@@ -114,6 +116,10 @@ def _strength_count(profile: AthleteProfile, week: PlanWeek) -> int:
 def _strength_templates(profile: AthleteProfile, week: PlanWeek, n: int) -> list[str]:
     if n == 0:
         return []
+    if profile.strength_routines:
+        # Your routines in order; phase/readiness scaling happens when each is built.
+        keys = [key for key, _ in profile.strength_routines]
+        return routine_rotation(keys, n, profile.strength_routine_start)
     if week.phase in (Phase.RACE_SPECIFIC, Phase.PEAK, Phase.TAPER):
         return ["maintenance_short"] * n
     if profile.strength_experience in (StrengthExperience.NONE, StrengthExperience.NOVICE):
@@ -243,7 +249,8 @@ def compose_week(profile: AthleteProfile, week: PlanWeek) -> tuple[list[SessionS
 
     strength_n = _strength_count(profile, week)
     strength_keys = _strength_templates(profile, week, strength_n)
-    strength_minutes = 50 * strength_n
+    routine_minutes = dict(profile.strength_routines)
+    strength_minutes = sum(routine_minutes.get(k, 50) for k in strength_keys)
     endurance_minutes = min(week.target_hours * 60, profile.available_hours * 60 - strength_minutes)
     if endurance_minutes < week.target_hours * 60:
         codes.append("PLAN_ENDURANCE_LIMITED_BY_STRENGTH_TIME")
@@ -312,7 +319,7 @@ def compose_week(profile: AthleteProfile, week: PlanWeek) -> tuple[list[SessionS
                 f"w{wk}-strength-{i}",
                 Sport.STRENGTH,
                 SessionKind.STRENGTH,
-                50,
+                routine_minutes.get(template_key, 50),
                 2,
                 False,
                 strength_template=template_key,
@@ -594,8 +601,9 @@ def build_week(
     for spec in sorted(specs, key=placement_key):
         demand = None
         if spec.strength_template:
+            template = strength_templates[spec.strength_template]
             built = build_session(
-                strength_templates[spec.strength_template], catalog, sub_ctx, phase=week.phase
+                template, catalog, routine_context(template, catalog, sub_ctx), phase=week.phase
             )
             built_strength[spec.id] = built
             demand = built.demand
@@ -617,9 +625,13 @@ def build_week(
             workouts.append(PlannedWorkout(s, explanation=(f"PLAN_RACE_{s.title[:1]}",)))
             continue
         if s.sport == Sport.STRENGTH:
+            built = built_strength[s.id]
+            title = strength_templates[built.template_key].name
             workouts.append(
                 PlannedWorkout(
-                    s, strength=built_strength[s.id], explanation=built_strength[s.id].reason_codes
+                    replace(s, title=s.title or title),
+                    strength=built,
+                    explanation=built.reason_codes,
                 )
             )
             continue

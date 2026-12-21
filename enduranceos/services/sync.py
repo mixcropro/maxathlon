@@ -12,12 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from enduranceos import security
-from enduranceos.db import Activity, AuditEvent, StrengthLog, User, WellnessDay, utc_today, utcnow
+from enduranceos.db import Activity, AuditEvent, User, WellnessDay, utc_today, utcnow
 from enduranceos.domain.activity import ActivitySummary
 from enduranceos.domain.dedupe import Fingerprint, Match, classify
 from enduranceos.integrations import garmin, intervals
 from enduranceos.integrations.files import ImportRejected, parse_activity_file
-from enduranceos.integrations.spreadsheet import import_strength_csv
 from enduranceos.services.data import to_summary
 
 SYNC_LOOKBACK_DAYS = int(os.environ.get("SYNC_LOOKBACK_DAYS", "3"))
@@ -210,6 +209,16 @@ def sync_intervals(s: Session, user: User, today: date | None = None) -> SyncRes
             days.setdefault(o.day, {})["resting_hr"] = o.value
         for o in w.sleep_seconds:
             days.setdefault(o.day, {})["sleep_s"] = o.value
+        for d_nut, nut in w.nutrition.items():
+            entry = days.setdefault(d_nut, {})
+            if nut.kcal is not None:
+                entry["kcal_consumed"] = nut.kcal
+            if nut.carbs_g is not None:
+                entry["carbs_g"] = nut.carbs_g
+            if nut.protein_g is not None:
+                entry["protein_g"] = nut.protein_g
+            if nut.fat_g is not None:
+                entry["fat_g"] = nut.fat_g
         for d, vals in days.items():
             _upsert_wellness(s, user.id, d, "intervals", **vals)
         result.wellness_days = len(days)
@@ -319,42 +328,6 @@ def import_file(s: Session, user: User, data: bytes) -> str:
         "updated": "Activity updated.",
         "linked": "Already had this session from another source; linked it.",
     }[outcome]
-
-
-def import_strength_sheet(s: Session, user: User, text: str) -> str:
-    from enduranceos.content.loader import load_catalog
-
-    res = import_strength_csv(text, load_catalog())
-    for e in res.exposures:
-        s.add(
-            StrengthLog(
-                user_id=user.id,
-                day=e.day,
-                exercise_key=e.exercise_key,
-                equipment_id=e.equipment_id or "",
-                sets=[
-                    {
-                        "reps": x.reps,
-                        "load_kg": x.load_kg,
-                        "rir": x.rir,
-                        "technique_ok": x.technique_ok,
-                        "pain": x.pain,
-                    }
-                    for x in e.sets
-                ],
-                source="sheet",
-            )
-        )
-    msg = f"Imported {len(res.exposures)} exercise sessions."
-    if res.unmapped:
-        msg += " Unknown exercises (not imported): " + ", ".join(
-            f"{u.name}" + (f" (did you mean {', '.join(u.suggestions)}?)" if u.suggestions else "")
-            for u in res.unmapped
-        )
-    if res.errors:
-        first = res.errors[0]
-        msg += f" {len(res.errors)} rows had errors (e.g. line {first.line}: {first.message})."
-    return msg
 
 
 def now_local_date(user: User) -> date:

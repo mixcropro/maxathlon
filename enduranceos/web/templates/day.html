@@ -42,6 +42,7 @@
     <label>Minutes <input name="minutes" type="number" min="10" max="480" value="60" required></label>
     <label>Time (optional) <input name="start_time" type="time"></label>
     <label>Title (optional) <input name="title" maxlength="80"></label>
+    {% if routines %}<label>Strength routine <select name="routine_id"><option value="">next in my rotation</option>{% for r in routines %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>{% endif %}
   </div>
   <div class="actions"><button>Add</button></div>
   <p class="small muted">The coach builds the session's structure and targets, then checks your week (recovery day, hard-session spacing, strength vs key runs).</p>
@@ -49,6 +50,14 @@
 
 <section class="card"><h2>Nutrition for this day</h2>
   <p><b>{{ food.load.replace("_", " ")|capitalize }}</b> day: carbohydrate {{ food.carbs }}, protein {{ food.protein }} ({{ food.per_meal }} per meal).</p>
+  {% if food.intake %}
+  <p class="small"><b>Logged ({{ food.intake.source }}):</b>
+    {% if food.intake.kcal is not none %}{{ food.intake.kcal }} kcal{% endif %}
+    {% if food.intake.carbs_g is not none %} &middot; {{ food.intake.carbs_g }} g carbs{% endif %}
+    {% if food.intake.protein_g is not none %} &middot; {{ food.intake.protein_g }} g protein{% endif %}
+    {% if food.intake.fat_g is not none %} &middot; {{ food.intake.fat_g }} g fat{% endif %}
+  </p>
+  {% endif %}
   <ul class="small">{% for n in food.notes %}<li>{{ n }}</li>{% endfor %}</ul>
   <a href="/nutrition">Session fuelling and hydration &rarr;</a>
 </section>

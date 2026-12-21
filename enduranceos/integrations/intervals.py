@@ -101,12 +101,22 @@ def map_activity(raw: Mapping[str, Any], tz_fallback: str = "UTC") -> MappedActi
     )
 
 
+@dataclass(frozen=True, slots=True)
+class NutritionIntake:
+    day: date
+    kcal: float | None = None
+    carbs_g: float | None = None
+    protein_g: float | None = None
+    fat_g: float | None = None
+
+
 @dataclass(slots=True)
 class MappedWellness:
     hrv_ln_rmssd: list[Observation] = field(default_factory=list)
     resting_hr: list[Observation] = field(default_factory=list)
     sleep_seconds: list[Observation] = field(default_factory=list)
     unverified_subjective: dict[date, dict[str, int]] = field(default_factory=dict)
+    nutrition: dict[date, NutritionIntake] = field(default_factory=dict)
 
 
 SUBJECTIVE_FIELDS = ("sleepQuality", "fatigue", "soreness", "stress", "mood", "motivation")
@@ -131,6 +141,16 @@ def map_wellness(rows: Sequence[Mapping[str, Any]]) -> MappedWellness:
         subj = {k: int(v) for k in SUBJECTIVE_FIELDS if isinstance(v := raw.get(k), int)}
         if subj:
             out.unverified_subjective[day] = subj
+        kcal = _f(raw.get("kcalConsumed"))
+        carbs = _f(raw.get("carbohydrates"))
+        protein = _f(raw.get("protein"))
+        fat = _f(raw.get("fat"))
+        kcal = round(kcal, 0) if kcal is not None and 0 < kcal <= 15000 else None
+        carbs = round(carbs, 1) if carbs is not None and 0 <= carbs <= 2500 else None
+        protein = round(protein, 1) if protein is not None and 0 <= protein <= 600 else None
+        fat = round(fat, 1) if fat is not None and 0 <= fat <= 600 else None
+        if any(v is not None for v in (kcal, carbs, protein, fat)):
+            out.nutrition[day] = NutritionIntake(day, kcal, carbs, protein, fat)
     return out
 
 

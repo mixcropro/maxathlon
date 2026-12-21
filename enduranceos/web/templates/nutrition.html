@@ -6,6 +6,16 @@
   <div class="metrics"><div class="metric"><span class="small muted">Carbohydrate</span><b>{{ n.carbs }}</b></div>
   <div class="metric"><span class="small muted">Protein</span><b>{{ n.protein }}</b></div>
   <div class="metric"><span class="small muted">Per meal</span><b>{{ n.per_meal }}</b></div></div>
+  {% if n.intake %}
+  <p class="small"><b>Logged today ({{ n.intake.source }}):</b>
+    {% if n.intake.kcal is not none %}{{ n.intake.kcal }} kcal{% endif %}
+    {% if n.intake.carbs_g is not none %} &middot; {{ n.intake.carbs_g }} g carbs{% endif %}
+    {% if n.intake.protein_g is not none %} &middot; {{ n.intake.protein_g }} g protein{% endif %}
+    {% if n.intake.fat_g is not none %} &middot; {{ n.intake.fat_g }} g fat{% endif %}
+  </p>
+  {% else %}
+  <p class="small muted">No food intake logged for today yet. Connect Intervals.icu in Settings to sync daily kcal, carbs, protein and fat automatically.</p>
+  {% endif %}
   {% if not n.mass_known %}<p class="small muted">Add your weight in your profile to see grams instead of g/kg.</p>{% endif %}
   <ul class="small">{% for x in n.notes %}<li>{{ x }}</li>{% endfor %}</ul>
   {% if n.personal %}<h3>For you</h3><ul class="small">{% for x in n.personal %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}

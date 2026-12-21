@@ -115,6 +115,10 @@ class AthleteProfile:
     # Short sleep, high life stress or shift work: progress more conservatively.
     conservative_progression: bool = False
     injury_history_areas: frozenset[str] = frozenset()
+    # Your own strength routines as (template key, minutes), in rotation order. Empty = the
+    # coach's sessions. ``strength_routine_start`` = which routine comes next this week.
+    strength_routines: tuple[tuple[str, int], ...] = ()
+    strength_routine_start: int = 0
 
     def level(self, sport: Sport) -> Level:
         return self.levels.get(sport, Level.BEGINNER)
