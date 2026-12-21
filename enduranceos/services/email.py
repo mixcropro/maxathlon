@@ -47,7 +47,7 @@ def public_base_url(fallback: str = "http://127.0.0.1:8000") -> str:
 
 def send(mail: Mail) -> None:
     backend = os.environ.get("EMAIL_BACKEND", "smtp" if is_production() else "console")
-    sender = os.environ.get("EMAIL_FROM", "EnduranceOS <no-reply@localhost>")
+    sender = os.environ.get("EMAIL_FROM", "Maxathlon <no-reply@localhost>")
     if backend == "console":
         if is_production():
             raise EmailNotConfigured("Configure EMAIL_BACKEND=smtp or resend in production")

@@ -292,7 +292,7 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
         form = form.model_copy(update={"timezone": "UTC"})
     years = age(form)
     if years is not None and years < 18:
-        return back("/onboarding", "EnduranceOS is for adults (18+).")
+        return back("/onboarding", "Maxathlon is for adults (18+).")
     with db.session() as s:
         user = load_user(s, user_id)
         save_profile(s, user, form)

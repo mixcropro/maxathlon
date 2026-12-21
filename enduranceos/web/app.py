@@ -146,7 +146,7 @@ def client_ip(request: Request) -> str:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="EnduranceOS", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Maxathlon", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(SecurityMiddleware)
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 

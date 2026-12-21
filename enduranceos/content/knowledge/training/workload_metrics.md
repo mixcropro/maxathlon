@@ -19,4 +19,4 @@ references:
 They help spot sudden jumps and plan tapers. They don't capture sleep, stress, illness or how your legs feel, and different sports aren't directly comparable.
 
 ## Acute:chronic workload ratio (ACWR)
-Widely promoted as an injury predictor, but its methods have serious problems. EnduranceOS does not use it to make decisions.
+Widely promoted as an injury predictor, but its methods have serious problems. Maxathlon does not use it to make decisions.

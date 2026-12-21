@@ -19,5 +19,5 @@ references:
 ## Recovery weeks
 Lighter weeks (about 60-75% of a normal week) let fitness consolidate. Beginners and masters athletes often benefit from more frequent lighter weeks.
 
-## How EnduranceOS uses this
+## How Maxathlon uses this
 Your plan is generated backwards from race day using your current training volume and available time, never your aspirational maximum.

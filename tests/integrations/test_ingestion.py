@@ -289,7 +289,7 @@ def test_client_uses_basic_auth_fixed_host_and_handles_errors() -> None:
     req = seen[0]
     assert req.url.host == "intervals.icu"
     assert req.headers["authorization"].startswith("Basic ")
-    assert "EnduranceOS" in req.headers["user-agent"]
+    assert "Maxathlon" in req.headers["user-agent"]
     with pytest.raises(RateLimited) as e:
         client.wellness(date(2026, 12, 1), date(2026, 12, 7))
     assert e.value.retry_after_s == 370

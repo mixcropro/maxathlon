@@ -168,8 +168,8 @@ def _send_verification(s: Session, user: User, base_url: str) -> None:
     send(
         Mail(
             user.email,
-            "Confirm your EnduranceOS email",
-            f"Welcome to EnduranceOS!\n\nConfirm your email address to start: {link}\n\n"
+            "Confirm your Maxathlon email",
+            f"Welcome to Maxathlon!\n\nConfirm your email address to start: {link}\n\n"
             "The link is valid for 24 hours. If you didn't sign up, ignore this email.",
         )
     )
@@ -188,7 +188,7 @@ def register(
     if not consent:
         raise AccountError("Please accept the terms to create an account.")
     if not adult:
-        raise AccountError("EnduranceOS is for adults (18+).")
+        raise AccountError("Maxathlon is for adults (18+).")
     check_password_strength(password, email)
     if rate_limited(s, "register_ip", ip):
         raise AccountError("Too many sign-ups from this network. Try again later.")
@@ -197,8 +197,8 @@ def register(
         send(
             Mail(
                 email,
-                "EnduranceOS sign-up attempt",
-                "Someone tried to create an EnduranceOS account with this email. You already "
+                "Maxathlon sign-up attempt",
+                "Someone tried to create a Maxathlon account with this email. You already "
                 f"have one: log in at {public_base_url(base_url)}/login or reset your password "
                 "there. If this wasn't you, you can ignore this email.",
             )
@@ -281,7 +281,7 @@ def request_password_reset(s: Session, email: str, ip: str, base_url: str) -> No
     send(
         Mail(
             email,
-            "Reset your EnduranceOS password",
+            "Reset your Maxathlon password",
             f"Use this link within 1 hour to choose a new password: {link}\n\n"
             "If you didn't ask for this, ignore this email; your password stays the same.",
         )
@@ -309,7 +309,7 @@ def change_password(s: Session, user: User, current: str, new: str) -> None:
     send(
         Mail(
             user.email,
-            "Your EnduranceOS password was changed",
+            "Your Maxathlon password was changed",
             "Your password was just changed and other devices were signed out. If this wasn't "
             "you, reset your password immediately.",
         )

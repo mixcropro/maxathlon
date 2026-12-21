@@ -22,4 +22,4 @@ references:
 - Base: 2-3 sessions/week. Build: 2. Race-specific: 1-2 short maintenance sessions. Taper: little or none.
 
 ## Hybrid athletes (lifting is also a goal)
-Choose your priority: endurance-first, balanced, or strength-first. EnduranceOS uses it to decide which session gets protected when they compete.
+Choose your priority: endurance-first, balanced, or strength-first. Maxathlon uses it to decide which session gets protected when they compete.

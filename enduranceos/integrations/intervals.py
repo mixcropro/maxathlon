@@ -18,7 +18,7 @@ from enduranceos.domain.activity import ActivitySummary, Sport
 from enduranceos.domain.baselines import Observation
 
 BASE_URL = "https://intervals.icu"
-USER_AGENT = "EnduranceOS/0.1 (+self-hosted coaching)"
+USER_AGENT = "Maxathlon/0.1 (+self-hosted coaching)"
 MAPPING_VERSION = "intervals_icu_mapping_v1"
 
 TYPE_MAP = {

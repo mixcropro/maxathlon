@@ -15,4 +15,4 @@ updated: 2026-12-07
 - swelling, locking or giving way of a joint
 - pain that is getting worse over sessions
 
-EnduranceOS does not diagnose. It stops training advice for these situations.
+Maxathlon does not diagnose. It stops training advice for these situations.

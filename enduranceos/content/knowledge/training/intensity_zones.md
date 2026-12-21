@@ -17,7 +17,7 @@ references:
 - **Heart rate:** lactate threshold heart rate (LTHR) from a 30-min effort.
 
 ## Fallbacks
-No power meter? Use heart rate. No heart rate? Use RPE (rate of perceived exertion, 0-10). EnduranceOS labels which target it is using.
+No power meter? Use heart rate. No heart rate? Use RPE (rate of perceived exertion, 0-10). Maxathlon labels which target it is using.
 
 ## Keep anchors fresh
 Retest every 6-12 weeks, or when workouts feel consistently too easy or too hard. Estimates from races are labelled as estimates until you confirm them.

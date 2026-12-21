@@ -12,4 +12,4 @@ references:
 - Relative Energy Deficiency in Sport (REDs) can affect hormones, bones, immunity, mood and performance in all genders.
 - Warning signs: missed periods, repeated bone stress injuries, persistent fatigue with declining performance, frequent illness, ongoing food restriction.
 - If any apply, see a sports doctor or sports dietitian. Don't cut food intake to train more.
-- EnduranceOS never prescribes weight-loss diets.
+- Maxathlon never prescribes weight-loss diets.
