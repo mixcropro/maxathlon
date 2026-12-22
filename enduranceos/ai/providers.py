@@ -144,7 +144,7 @@ class Provider:
             check_custom_url(base_url) if preset_id == "custom" else self.preset.base_url
         )
         self._key = api_key
-        self._http = httpx.Client(timeout=httpx.Timeout(60.0), transport=transport)
+        self._http = httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0), transport=transport)
 
     def __repr__(self) -> str:
         return f"Provider({self.preset.label}, {self.model}, key=<redacted>)"

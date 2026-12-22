@@ -14,9 +14,9 @@
     <a href="/" class="brand">Maxathlon</a>
     {% if user %}
     <nav class="topnav">
-      <a href="/calendar">Calendar</a><a href="/strength">Strength</a><a href="/progress">Progress</a>
+      <a href="/">Today</a><a href="/calendar">Calendar</a><a href="/strength">Strength</a><a href="/progress">Progress</a>
       <a href="/nutrition">Nutrition</a><a href="/race">Race</a><a href="/knowledge">Knowledge</a>
-      <a href="/coach">Coach</a><a href="/onboarding">Profile</a><a href="/settings">Settings</a><a href="/account">Account</a>
+      <a href="/coach">Coach</a><a href="/checkin">Check-in</a><a href="/onboarding">Profile</a><a href="/settings">Settings</a><a href="/account">Account</a>
       <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
     </nav>
     {% endif %}
@@ -25,12 +25,6 @@
     {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
-  {% if user %}
-  <nav class="bottom">
-    <a href="/">Today</a><a href="/calendar">Calendar</a><a href="/checkin">Check-in</a>
-    <a href="/coach">Coach</a><a href="/progress">Progress</a>
-  </nav>
-  {% endif %}
   <script src="/static/app.js"></script>
 </body>
 </html>
