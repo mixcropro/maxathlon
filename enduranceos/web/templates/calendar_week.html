@@ -29,6 +29,19 @@
     {% endif %}
   {% endfor %}
   </div>
+  <div class="actions">
+    <form method="post" action="/week/repeat" class="inline">
+      <input type="hidden" name="start" value="{{ first }}">
+      <label class="small">Repeat this week for
+        <input name="weeks" type="number" min="1" max="12" value="4" style="width:64px"> weeks
+      </label>
+      <button class="secondary">Copy week forward</button>
+    </form>
+    <form method="post" action="/week/deload" class="inline">
+      <input type="hidden" name="start" value="{{ first }}">
+      <button class="secondary">Mark week as deload</button>
+    </form>
+  </div>
 </section>
 <div class="week">
 {% for d in days %}

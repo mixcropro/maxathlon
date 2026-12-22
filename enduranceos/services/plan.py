@@ -730,3 +730,136 @@ def move_workout(s: Session, user: User, w: Workout, new_day: date) -> list[str]
 def remove_workout(s: Session, user: User, w: Workout) -> None:
     w.status = "cancelled"
     s.add(AuditEvent(user_id=user.id, action="workout.removed", subject=f"workout:{w.id}"))
+
+
+def repeat_week(s: Session, user: User, week_start_day: date, weeks: int) -> int:
+    """Copy all active sessions from ``week_start_day`` forward for ``weeks`` (1-12) weeks."""
+    weeks = max(1, min(12, weeks))
+    week_end = week_start_day + timedelta(days=6)
+    source = list(
+        s.scalars(
+            select(Workout)
+            .where(
+                Workout.user_id == user.id,
+                Workout.local_date.between(week_start_day, week_end),
+                Workout.status != "cancelled",
+            )
+            .order_by(Workout.local_date, Workout.start_time, Workout.id)
+        )
+    )
+    if not source:
+        return 0
+    src_items = [(w, current_content(s, w)[0]) for w in source]
+    target_end = week_start_day + timedelta(days=7 * (weeks + 1) - 1)
+    existing_rows = list(
+        s.scalars(
+            select(Workout).where(
+                Workout.user_id == user.id,
+                Workout.local_date.between(week_start_day + timedelta(days=7), target_end),
+                Workout.status != "cancelled",
+            )
+        )
+    )
+    existing_keys = {
+        (w.local_date, w.sport, current_content(s, w)[0].get("title", "")) for w in existing_rows
+    }
+    p = active_plan(s, user.id)
+    created = 0
+    for offset in range(1, weeks + 1):
+        for orig, content in src_items:
+            day = orig.local_date + timedelta(days=7 * offset)
+            title = str(content.get("title", ""))
+            if (day, orig.sport, title) in existing_keys:
+                continue
+            nw = Workout(
+                user_id=user.id,
+                plan_id=p.id if p else orig.plan_id,
+                local_date=day,
+                start_time=orig.start_time,
+                sport=orig.sport,
+                kind=orig.kind,
+                key=orig.key,
+                source="manual",
+                status="planned",
+                current_version=1,
+            )
+            s.add(nw)
+            s.flush()
+            s.add(
+                WorkoutVersion(
+                    workout_id=nw.id,
+                    version=1,
+                    content=dict(content),
+                    reason_codes=["ATHLETE_REPEATED_WEEK"],
+                    created_by="athlete",
+                )
+            )
+            existing_keys.add((day, orig.sport, title))
+            created += 1
+    s.add(
+        AuditEvent(
+            user_id=user.id,
+            action="week.repeated",
+            subject=week_start_day.isoformat(),
+            details={"weeks": weeks, "created": created},
+        )
+    )
+    return created
+
+
+def deload_week(s: Session, user: User, week_start_day: date) -> int:
+    """Reduce volume and intensity for all planned sessions in the given week."""
+    week_end = week_start_day + timedelta(days=6)
+    rows = list(
+        s.scalars(
+            select(Workout).where(
+                Workout.user_id == user.id,
+                Workout.local_date.between(week_start_day, week_end),
+                Workout.status == "planned",
+            )
+        )
+    )
+    adjusted = 0
+    for w in rows:
+        content, _ = current_content(s, w)
+        updated = dict(content)
+        old_min = round((updated.get("duration_s", 0) or 0) / 60)
+        new_min = max(15, round(old_min * 0.6 / 5) * 5) if old_min > 0 else 30
+        updated["duration_s"] = new_min * 60
+        updated["deload"] = True
+        if w.sport == "strength" and isinstance(updated.get("strength"), list):
+            updated["strength"] = [
+                {
+                    **ex,
+                    "sets": max(1, min(2, int(ex.get("sets", 3)) - 1)),
+                    "rir_min": min(5.0, float(ex.get("rir_min", 2.0)) + 1.5),
+                    "rir_max": min(6.0, float(ex.get("rir_max", 3.0)) + 1.5),
+                }
+                for ex in updated["strength"]
+            ]
+            updated["note"] = (
+                "Deload week: cut sets, keep loads crisp and leave 3+ reps in reserve."
+            )
+        else:
+            updated["note"] = "Deload week: reduced volume, keep effort easy."
+        w.key = False
+        w.current_version += 1
+        s.add(
+            WorkoutVersion(
+                workout_id=w.id,
+                version=w.current_version,
+                content=updated,
+                reason_codes=["ATHLETE_DELOAD_WEEK"],
+                created_by="athlete",
+            )
+        )
+        adjusted += 1
+    s.add(
+        AuditEvent(
+            user_id=user.id,
+            action="week.deloaded",
+            subject=week_start_day.isoformat(),
+            details={"adjusted": adjusted},
+        )
+    )
+    return adjusted

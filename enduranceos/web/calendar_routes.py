@@ -230,6 +230,41 @@ def link(user_id: UserId, activity_id: int, workout_id: int = Form(...)) -> Resp
         return back(f"/workout/{w.id}", f"Linked. {result['summary']}")
 
 
+@router.post("/week/repeat")
+def week_repeat(user_id: UserId, start: str = Form(...), weeks: int = Form(4)) -> Response:
+    try:
+        week_day = date.fromisoformat(start)
+    except ValueError:
+        return back("/calendar?view=week", "Invalid week date.")
+    with db.session() as s:
+        user = load_user(s, user_id)
+        created = plan.repeat_week(s, user, week_day, weeks)
+    n = max(1, min(12, weeks))
+    msg = (
+        f"Copied this week's sessions across the next {n} weeks ({created} sessions added)."
+        if created
+        else "Nothing new to copy (add sessions first, or they already exist in those weeks)."
+    )
+    return back(f"/calendar?view=week&start={week_day.isoformat()}", msg)
+
+
+@router.post("/week/deload")
+def week_deload(user_id: UserId, start: str = Form(...)) -> Response:
+    try:
+        week_day = date.fromisoformat(start)
+    except ValueError:
+        return back("/calendar?view=week", "Invalid week date.")
+    with db.session() as s:
+        user = load_user(s, user_id)
+        adjusted = plan.deload_week(s, user, week_day)
+    msg = (
+        f"Marked week as deload ({adjusted} planned sessions reduced)."
+        if adjusted
+        else "No planned sessions in this week to deload."
+    )
+    return back(f"/calendar?view=week&start={week_day.isoformat()}", msg)
+
+
 @router.post("/sync/now")
 def sync_now(user_id: UserId, to: str = Form("/")) -> Response:
     with db.session() as s:

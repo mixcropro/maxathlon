@@ -85,3 +85,38 @@ def test_custom_session_builder_for_any_sport(client: TestClient) -> None:
     assert "Focus on high elbow catch" in wpage
     assert "Main: 5x100m CSS (15s rest)" in wpage
     assert "Z3 / RPE 7-8" in wpage
+
+
+def test_repeat_week_and_deload_week(client: TestClient) -> None:
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    monday = date(2026, 12, 21)
+    client.post(
+        "/workout/add",
+        data={
+            "day": monday.isoformat(),
+            "sport": "bike",
+            "kind": "threshold",
+            "minutes": "60",
+            "title": "MyWhoosh FTP",
+        },
+    )
+    resp = client.post("/week/repeat", data={"start": monday.isoformat(), "weeks": "3"})
+    assert "3 weeks (3 sessions added)" in resp.text
+    # Idempotent: repeating again adds 0 duplicates
+    again = client.post("/week/repeat", data={"start": monday.isoformat(), "weeks": "3"})
+    assert "Nothing new to copy" in again.text
+
+    # Deload week 2 (2026-12-28)
+    w2 = "2026-12-28"
+    dresp = client.post("/week/deload", data={"start": w2})
+    assert "1 planned sessions reduced" in dresp.text
+    from enduranceos.db import Workout
+    from enduranceos.services.plan import current_content
+
+    with db.session() as s:
+        w = s.query(Workout).filter(Workout.local_date == date(2026, 12, 28)).one()
+        assert not w.key
+        c, _ = current_content(s, w)
+        assert c["duration_s"] == 35 * 60
+        assert c.get("deload") is True
