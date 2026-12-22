@@ -61,6 +61,7 @@ class User(Base):
     ai_model: Mapped[str] = mapped_column(String(100), default="")
     ai_thinking: Mapped[str] = mapped_column(String(16), default="")
     ai_base_url: Mapped[str] = mapped_column(String(255), default="")
+    nutrition_token_hash: Mapped[str] = mapped_column(String(128), default="")
     ai_key_encrypted: Mapped[str] = mapped_column(Text, default="")
     # Integrations (encrypted credentials) and sync state.
     garmin_key_encrypted: Mapped[str] = mapped_column(Text, default="")
@@ -409,6 +410,7 @@ def _ensure_additive_columns(eng: Engine) -> None:
             ("consent_at", "DATETIME"),
             ("email_verified_at", "DATETIME"),
             ("ai_thinking", "VARCHAR(16) NOT NULL DEFAULT ''"),
+            ("nutrition_token_hash", "VARCHAR(128) NOT NULL DEFAULT ''"),
         ],
         "wellness_days": [
             ("kcal_consumed", "FLOAT"),

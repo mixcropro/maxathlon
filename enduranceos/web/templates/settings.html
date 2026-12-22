@@ -40,6 +40,15 @@
   <div class="actions"><button>Save AI settings</button></div>
 </form></section>
 
+<section class="card"><h2>Nutrition sync (MyFitnessPal via Health Connect)</h2>
+<p class="small">Use an Android Health Connect automation (e.g. Tasker, MacroDroid, or HTTP Shortcuts) to push daily macros from Health Connect to <code>POST /api/nutrition</code> with <code>Authorization: Bearer &lt;token&gt;</code> and JSON <code>{"kcal": 2400, "carbs_g": 280, "protein_g": 165, "fat_g": 70}</code>.</p>
+<p class="small muted">Status: {{ "token active" if has.nutrition_token else "not configured" }}</p>
+<form method="post" action="/settings/nutrition-token" class="actions">
+  <button class="secondary" name="action" value="create">{{ "Regenerate token" if has.nutrition_token else "Generate nutrition token" }}</button>
+  {% if has.nutrition_token %}<button class="secondary" name="action" value="revoke">Revoke token</button>{% endif %}
+</form>
+</section>
+
 <section class="card"><h2>Add data manually (optional)</h2>
 <p class="small muted">Normally everything comes from Garmin automatically. Use these only for sessions recorded elsewhere or older history.</p>
 <form method="post" action="/import/file" enctype="multipart/form-data" class="stack"><label>Activity file (FIT/GPX/TCX) <input type="file" name="file" required></label><button class="secondary">Upload activity</button></form>

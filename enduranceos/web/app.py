@@ -24,7 +24,7 @@ templates.env.filters["activity_summary"] = activity_highlights
 SESSION_COOKIE = "eos_session"
 FLASH_COOKIE = "eos_flash"
 # Paths that can't carry a session yet, or are machine-to-machine.
-CSRF_EXEMPT_PREFIXES = ("/api/cron",)
+CSRF_EXEMPT_PREFIXES = ("/api/",)
 
 
 class NotLoggedIn(Exception):

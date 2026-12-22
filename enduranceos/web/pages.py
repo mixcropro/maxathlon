@@ -669,6 +669,7 @@ def settings_page(request: Request, user_id: UserId, msg: str = "") -> Response:
                 "ai": bool(user.ai_key_encrypted),
                 "garmin": bool(user.garmin_key_encrypted),
                 "intervals": bool(user.intervals_key_encrypted),
+                "nutrition_token": bool(user.nutrition_token_hash),
             },
         )
 
@@ -730,6 +731,26 @@ def settings_connections(
         user.auto_apply_reductions = bool(auto_apply)
         s.add(AuditEvent(user_id=user.id, action="settings.connections"))
     return back("/settings", "Connections saved.")
+
+
+@router.post("/settings/nutrition-token")
+def settings_nutrition_token(user_id: UserId, action: str = Form("create")) -> Response:
+    import hashlib
+    import secrets
+
+    with db.session() as s:
+        user = load_user(s, user_id)
+        if action == "revoke":
+            user.nutrition_token_hash = ""
+            s.add(AuditEvent(user_id=user.id, action="settings.nutrition_token.revoked"))
+            return back("/settings", "Nutrition sync token revoked.")
+        raw_token = secrets.token_urlsafe(32)
+        user.nutrition_token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        s.add(AuditEvent(user_id=user.id, action="settings.nutrition_token.created"))
+    return back(
+        "/settings",
+        f"Nutrition sync token (shown once — copy now): {raw_token}",
+    )
 
 
 @router.post("/sync")

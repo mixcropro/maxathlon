@@ -187,3 +187,47 @@ def test_intervals_planned_events_sync_and_respects_removal(
         assert (
             s.query(Workout).filter(Workout.source == "intervals_icu").one().status == "cancelled"
         )
+
+
+def test_personal_nutrition_webhook_ingests_and_isolates(client: TestClient) -> None:
+    import re
+
+    today = date.today().isoformat()
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    resp = client.post("/settings/nutrition-token", data={"action": "create"})
+    m = re.search(r"copy now\): ([A-Za-z0-9_-]+)", resp.text)
+    assert m is not None
+    tok = m.group(1)
+
+    assert client.post("/api/nutrition", json={"kcal": 2000}).status_code == 401
+    assert (
+        client.post(
+            "/api/nutrition",
+            headers={"Authorization": "Bearer wrong"},
+            json={"kcal": 2000},
+        ).status_code
+        == 401
+    )
+
+    ok = client.post(
+        "/api/nutrition",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"day": today, "kcal": 2520, "carbs_g": 295, "protein_g": 168, "fat_g": 74},
+    )
+    assert ok.status_code == 200
+    nut = client.get("/nutrition").text
+    assert (
+        "2520 kcal" in nut and "295 g carbs" in nut and "168 g protein" in nut and "74 g fat" in nut
+    )
+    assert "2520 kcal" in client.get(f"/day/{today}").text
+
+    client.post("/settings/nutrition-token", data={"action": "revoke"})
+    assert (
+        client.post(
+            "/api/nutrition",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"kcal": 2000},
+        ).status_code
+        == 401
+    )
