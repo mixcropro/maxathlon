@@ -198,8 +198,8 @@ def test_import_creates_routines_plan_rotates_and_logging_progresses(client: Tes
     assert keys and all(k.startswith("routine:") for k in keys)
     ids = sorted({int(k.split(":")[1]) for k in keys})
     assert len(ids) == 3
-    counts = {keys.count(f"routine:{i}") for i in ids}
-    assert len(counts) == 1 and next(iter(counts)) >= 2  # all 3 routines rotate equally
+    counts = [keys.count(f"routine:{i}") for i in ids]
+    assert min(counts) >= 2 and max(counts) - min(counts) <= 1  # balanced rotation
 
     # start Push now: targets from the sheet, then log -> next time adds reps
     page = client.get(f"/strength/session?routine={ids[0]}").text

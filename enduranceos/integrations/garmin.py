@@ -221,19 +221,34 @@ class GarminActivity:
     type_key: str
     provider_tss: float | None
     event_type: str = ""  # e.g. "race" when the athlete marked it as a race
+    metrics: dict[str, Any] = field(default_factory=dict)
+
+
+def _zone_seconds(raw: Mapping[str, Any], prefix: str, count: int) -> list[int] | None:
+    vals = [_num(raw.get(f"{prefix}{i}")) for i in range(1, count + 1)]
+    if not any(v is not None and v > 0 for v in vals):
+        return None
+    return [round(v or 0.0) for v in vals]
 
 
 def map_activity(raw: Mapping[str, Any]) -> GarminActivity | None:
     ext = raw.get("activityId")
     start_gmt = _parse_dt(raw.get("startTimeGMT"))
     start_local = _parse_dt(raw.get("startTimeLocal"))
-    duration = _num(raw.get("movingDuration")) or _num(raw.get("duration"))
+    timer_s = _num(raw.get("duration"))
+    moving_s = _num(raw.get("movingDuration"))
+    type_key = str((raw.get("activityType") or {}).get("typeKey") or "other")
+    sport = SPORTS.get(type_key, Sport.OTHER)
+    # Strength, mobility, swim, and general activities include rest intervals in session time.
+    if sport in (Sport.STRENGTH, Sport.MOBILITY, Sport.SWIM, Sport.OTHER):
+        duration = timer_s or moving_s
+    else:
+        duration = moving_s or timer_s
     if ext is None or start_gmt is None or duration is None:
         return None
-    type_key = str((raw.get("activityType") or {}).get("typeKey") or "other")
     summary = ActivitySummary(
         id=f"garmin:{ext}",
-        sport=SPORTS.get(type_key, Sport.OTHER),
+        sport=sport,
         start_utc=start_gmt.replace(tzinfo=UTC),
         local_date=(start_local or start_gmt).date(),
         duration_s=duration,
@@ -248,7 +263,38 @@ def map_activity(raw: Mapping[str, Any]) -> GarminActivity | None:
         title=str(raw.get("activityName") or "")[:200],
     )
     event = str((raw.get("eventType") or {}).get("typeKey") or "")
-    return GarminActivity(summary, str(ext), type_key, _num(raw.get("trainingStressScore")), event)
+    cadence = (
+        _num(raw.get("averageBikingCadenceInRevPerMinute"))
+        or _num(raw.get("averageRunningCadenceInStepsPerMinute"))
+        or _num(raw.get("averageSwimCadenceInStrokesPerMinute"))
+    )
+    raw_metrics: dict[str, Any] = {
+        "calories": _num(raw.get("calories")),
+        "max_hr_bpm": _num(raw.get("maxHR")),
+        "garmin_load": _num(raw.get("activityTrainingLoad")),
+        "aerobic_te": _num(raw.get("aerobicTrainingEffect")),
+        "anaerobic_te": _num(raw.get("anaerobicTrainingEffect")),
+        "te_label": str(raw.get("trainingEffectLabel") or "")[:40] or None,
+        "moving_duration_s": moving_s,
+        "elapsed_duration_s": _num(raw.get("elapsedDuration")) or timer_s,
+        "max_power_w": _num(raw.get("maxPower")),
+        "max_speed_mps": _num(raw.get("maxSpeed")),
+        "elevation_loss_m": _num(raw.get("elevationLoss")),
+        "avg_cadence": cadence,
+        "swolf": _num(raw.get("averageSwolf")),
+        "active_lengths": _num(raw.get("activeLengths")),
+        "pool_length_m": _num(raw.get("poolLength")),
+        "total_sets": _num(raw.get("totalSets")),
+        "active_sets": _num(raw.get("activeSets")),
+        "total_reps": _num(raw.get("totalReps")),
+        "vo2max": _num(raw.get("vO2MaxValue")),
+        "hr_zones_s": _zone_seconds(raw, "hrTimeInZone_", 5),
+        "power_zones_s": _zone_seconds(raw, "powerTimeInZone_", 7),
+    }
+    metrics = {k: v for k, v in raw_metrics.items() if v is not None}
+    return GarminActivity(
+        summary, str(ext), type_key, _num(raw.get("trainingStressScore")), event, metrics
+    )
 
 
 @dataclass(slots=True)

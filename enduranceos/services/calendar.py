@@ -60,6 +60,67 @@ class Day:
         )
 
 
+def activity_highlights(a: Activity) -> str:
+    """Format duration, sport-relevant metrics, HR, kcal, training load and TE for display."""
+    ex = a.extra or {}
+    parts: list[str] = []
+    dur_min = round((a.duration_s or 0) / 60)
+    moving_s = ex.get("moving_duration_s")
+    if (
+        isinstance(moving_s, (int, float))
+        and a.sport in ("strength", "mobility", "swim", "other")
+        and 0 < moving_s < (a.duration_s or 0) - 120
+    ):
+        parts.append(f"{dur_min} min ({round(moving_s / 60)} min active)")
+    else:
+        parts.append(f"{dur_min} min")
+
+    if a.distance_m and a.distance_m > 0:
+        if a.sport == "swim":
+            parts.append(f"{round(a.distance_m)} m")
+        else:
+            parts.append(f"{a.distance_m / 1000:.1f} km")
+
+    if a.sport == "bike":
+        if a.avg_power_w:
+            np = f" (NP {round(a.normalized_power_w)} W)" if a.normalized_power_w else ""
+            parts.append(f"{round(a.avg_power_w)} W{np}")
+        if a.elevation_gain_m and a.elevation_gain_m >= 5:
+            parts.append(f"+{round(a.elevation_gain_m)} m")
+    elif a.sport == "run":
+        if a.avg_speed_mps and a.avg_speed_mps > 0:
+            sec_per_km = 1000 / a.avg_speed_mps
+            m, s = divmod(round(sec_per_km), 60)
+            parts.append(f"{m}:{s:02d}/km")
+        if a.elevation_gain_m and a.elevation_gain_m >= 5:
+            parts.append(f"+{round(a.elevation_gain_m)} m")
+        if ex.get("avg_cadence"):
+            parts.append(f"{round(ex['avg_cadence'])} spm")
+    elif a.sport == "swim" and ex.get("swolf"):
+        parts.append(f"SWOLF {round(ex['swolf'])}")
+    elif a.sport == "strength" and (ex.get("total_sets") or ex.get("total_reps")):
+        sets = round(ex["total_sets"]) if ex.get("total_sets") else None
+        reps = round(ex["total_reps"]) if ex.get("total_reps") else None
+        if sets and reps:
+            parts.append(f"{sets} sets / {reps} reps")
+        elif sets:
+            parts.append(f"{sets} sets")
+
+    if a.avg_hr_bpm:
+        max_hr = f" (max {round(ex['max_hr_bpm'])})" if ex.get("max_hr_bpm") else ""
+        parts.append(f"HR {round(a.avg_hr_bpm)}{max_hr}")
+    if ex.get("calories"):
+        parts.append(f"{round(ex['calories'])} kcal")
+    if ex.get("garmin_load"):
+        parts.append(f"Load {round(ex['garmin_load'])}")
+    if ex.get("aerobic_te") is not None or ex.get("anaerobic_te") is not None:
+        aer = f"{ex['aerobic_te']:.1f}" if ex.get("aerobic_te") is not None else "-"
+        ana = f"{ex['anaerobic_te']:.1f}" if ex.get("anaerobic_te") is not None else "-"
+        lbl = f" {ex['te_label'].lower()}" if ex.get("te_label") else ""
+        parts.append(f"TE {aer}/{ana}{lbl}")
+    return " · ".join(parts)
+
+
 def _days(s: Session, user: User, start: date, n: int) -> list[Day]:
     end = start + timedelta(days=n - 1)
     days = {start + timedelta(days=i): Day(start + timedelta(days=i)) for i in range(n)}

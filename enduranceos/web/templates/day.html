@@ -26,7 +26,7 @@
   </a>
 {% else %}<p class="muted">Nothing planned: rest and recovery.</p>{% endfor %}
 {% for a in d.unplanned %}
-  <div class="session extra">➕ <b>Extra {{ a.sport }}</b> ({{ a.source }}): {{ (a.duration_s / 60)|round|int }} min{% if a.distance_m %}, {{ (a.distance_m / 1000)|round(1) }} km{% endif %}{% if a.avg_hr_bpm %}, avg HR {{ a.avg_hr_bpm|round|int }}{% endif %}
+  <div class="session extra">➕ <b>Extra {{ a.sport }}</b>{% if a.title %} ({{ a.title }}){% endif %} <span class="small muted">[{{ a.source }}]</span>: {{ a|activity_summary }}
     <div class="small muted">Counted in your training load. If this was a planned session, open that session and link it.</div></div>
 {% endfor %}
 <p class="small muted">Planned {{ d.planned_min }} min &middot; recorded {{ d.done_min }} min</p>

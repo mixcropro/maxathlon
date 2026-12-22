@@ -13,12 +13,14 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from enduranceos import db, security
 from enduranceos.domain.explain import describe
+from enduranceos.services.calendar import activity_highlights
 
 WEB_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=WEB_DIR / "templates")  # autoescaping is on for .html
 templates.env.filters["reason"] = describe
 templates.env.filters["minutes"] = lambda s: f"{round((s or 0) / 60)} min"
 templates.env.filters["num"] = lambda v: "" if v is None else f"{round(float(v), 2):g}"
+templates.env.filters["activity_summary"] = activity_highlights
 SESSION_COOKIE = "eos_session"
 FLASH_COOKIE = "eos_flash"
 # Paths that can't carry a session yet, or are machine-to-machine.

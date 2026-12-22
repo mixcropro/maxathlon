@@ -71,6 +71,8 @@ def store_activity(
     if existing:
         for k, v in fields.items():
             setattr(existing, k, v)
+        if extra:
+            existing.extra = {**(existing.extra or {}), **extra}
         return "updated"
     row = Activity(
         user_id=user_id,
@@ -148,6 +150,7 @@ def sync_garmin(s: Session, user: User, today: date | None = None) -> SyncResult
                     "garmin_type": mapped.type_key,
                     "provider_tss": mapped.provider_tss,
                     "event_type": mapped.event_type,
+                    **mapped.metrics,
                 },
             )
             result.activities_new += outcome == "new"
