@@ -6,6 +6,7 @@
   <a class="btn" href="/calendar?view=month">Today</a>
   <a class="btn" href="/calendar?view=month&start={{ next }}">&rarr;</a>
   <a class="btn secondary-btn" href="/calendar?view=week&start={{ today }}">Week view</a>
+  <a class="btn secondary-btn" href="/calendar?view=sheet&start={{ today }}">Sheet builder</a>
   <a class="btn secondary-btn" href="/plan/choose">Plan options</a>
 </div>
 {% if not has_plan %}<p class="card">No plan yet. <a href="/plan/choose">Choose or build one</a>.</p>{% endif %}

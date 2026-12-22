@@ -863,3 +863,57 @@ def deload_week(s: Session, user: User, week_start_day: date) -> int:
         )
     )
     return adjusted
+
+
+def update_workout_inline(
+    s: Session,
+    user: User,
+    w: Workout,
+    *,
+    sport: Sport,
+    kind: SessionKind,
+    title: str,
+    minutes: int,
+    notes: str,
+    target: str,
+    status: str,
+) -> None:
+    """Update an existing workout's details inline from the week sheet builder."""
+    content, _ = current_content(s, w)
+    updated = dict(content)
+    changed = False
+    if w.sport != sport.value:
+        w.sport = sport.value
+        updated["sport"] = sport.value
+        changed = True
+    if w.kind != kind.value:
+        w.kind = kind.value
+        updated["kind"] = kind.value
+        w.key = kind in QUALITY_KINDS
+        changed = True
+    if title and updated.get("title") != title:
+        updated["title"] = title[:80]
+        changed = True
+    if updated.get("duration_s") != minutes * 60:
+        updated["duration_s"] = minutes * 60
+        changed = True
+    if notes and updated.get("stimulus") != notes:
+        updated["stimulus"] = notes[:500]
+        changed = True
+    if target != str(updated.get("note") or ""):
+        updated["note"] = target[:120]
+        changed = True
+    if status in ("planned", "completed", "skipped", "cancelled") and w.status != status:
+        w.status = status
+    if changed:
+        w.current_version += 1
+        s.add(
+            WorkoutVersion(
+                workout_id=w.id,
+                version=w.current_version,
+                content=updated,
+                reason_codes=["ATHLETE_EDITED_SHEET"],
+                created_by="athlete",
+            )
+        )
+        s.add(AuditEvent(user_id=user.id, action="workout.edited", subject=f"workout:{w.id}"))

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Week Sheet: {{ first.strftime("%d %b %Y") }}</h1>
+<div class="actions">
+  <a class="btn" href="/calendar?view=sheet&start={{ prev }}">&larr;</a>
+  <a class="btn" href="/calendar?view=sheet">This week</a>
+  <a class="btn" href="/calendar?view=sheet&start={{ next }}">&rarr;</a>
+  <a class="btn secondary-btn" href="/calendar?view=week&start={{ first }}">Week view</a>
+  <a class="btn secondary-btn" href="/calendar?view=month&start={{ first }}">Month view</a>
+</div>
+
+<section class="card">
+  <div class="metrics">
+  {% for sp, label in [("bike","Bike"),("run","Run"),("swim","Swim"),("strength","Strength"),("other","Other")] %}
+    {% set ns = namespace(plan=0, done=0) %}
+    {% for d in days %}
+      {% for p in d.planned %}{% if p.workout.sport == sp and p.workout.status != "cancelled" %}{% set ns.plan = ns.plan + ((p.content.duration_s or 0) / 60)|round|int %}{% endif %}{% endfor %}
+      {% for p in d.planned %}{% if p.workout.sport == sp and p.execution %}{% set ns.done = ns.done + ((p.execution.get("duration_s", 0) or 0) / 60)|round|int %}{% endif %}{% endfor %}
+      {% for a in d.unplanned %}{% if a.sport == sp %}{% set ns.done = ns.done + ((a.duration_s or 0) / 60)|round|int %}{% endif %}{% endfor %}
+    {% endfor %}
+    <div class="metric"><span class="small muted">{{ label }}</span><b>{{ ns.plan }} min</b><span class="small muted">done {{ ns.done }} min</span></div>
+  {% endfor %}
+    <div class="metric"><span class="small muted">Total</span><b>{{ days|sum(attribute="planned_min") }} min</b><span class="small muted">done {{ days|sum(attribute="done_min") }} min</span></div>
+  </div>
+  {% for wmsg in warnings %}<p class="small" style="margin-top:8px">{{ wmsg }}</p>{% else %}<p class="small muted" style="margin-top:8px">✅ Week balanced.</p>{% endfor %}
+  <div class="actions">
+    <form method="post" action="/week/repeat" class="inline">
+      <input type="hidden" name="start" value="{{ first }}">
+      <label class="small">Repeat this week for <input name="weeks" type="number" min="1" max="12" value="4" style="width:64px"> weeks</label>
+      <button class="secondary">Copy week forward</button>
+    </form>
+    <form method="post" action="/week/deload" class="inline">
+      <input type="hidden" name="start" value="{{ first }}">
+      <button class="secondary">Mark week as deload</button>
+    </form>
+  </div>
+</section>
+
+<form method="post" action="/week/sheet" class="stack">
+  <input type="hidden" name="start" value="{{ first }}">
+  {% set row_ns = namespace(idx=0) %}
+  <div class="card table-wrap">
+  <table class="gym-table">
+    <thead>
+      <tr><th>Day</th><th>Sport</th><th>Type</th><th>Title</th><th>Min</th><th>Target / Zone</th><th>Notes / Focus</th><th>Status</th><th>Del</th></tr>
+    </thead>
+    <tbody>
+    {% for d in days %}{% set d_idx = loop.index0 %}
+      {% for p in d.planned if p.workout.status != 'cancelled' %}{% set i = row_ns.idx %}{% set row_ns.idx = row_ns.idx + 1 %}
+      <tr>
+        <td class="small"><b><a href="/day/{{ d.day }}">{{ d.day.strftime("%a %d") }}</a></b><input type="hidden" name="wid_{{ i }}" value="{{ p.workout.id }}"></td>
+        <td><select name="sport_{{ i }}" aria-label="Sport">{% for sp in kinds %}<option value="{{ sp }}" {% if p.workout.sport == sp %}selected{% endif %}>{{ sp }}</option>{% endfor %}</select></td>
+        <td><select name="kind_{{ i }}" aria-label="Type">{% for sp, ks in kinds.items() %}<optgroup label="{{ sp }}">{% for k in ks %}<option value="{{ k }}" {% if p.workout.kind == k %}selected{% endif %}>{{ k.replace("_"," ") }}</option>{% endfor %}</optgroup>{% endfor %}</select></td>
+        <td><input name="title_{{ i }}" value="{{ p.content.title }}" maxlength="80"></td>
+        <td><input name="min_{{ i }}" type="number" min="10" max="480" value="{{ ((p.content.duration_s or 0) / 60)|round|int }}" style="width:72px"></td>
+        <td><input name="target_{{ i }}" value="{{ p.content.get('note', '') }}" maxlength="120" placeholder="Z2 / 140 bpm"></td>
+        <td><input name="notes_{{ i }}" value="{{ p.content.get('stimulus', '') }}" maxlength="500" placeholder="focus / blocks"></td>
+        <td><select name="status_{{ i }}">{% for st in ["planned","completed","skipped"] %}<option value="{{ st }}" {% if p.workout.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></td>
+        <td><input type="checkbox" name="rm_{{ i }}" value="1"></td>
+      </tr>
+      {% endfor %}
+      <tr class="muted">
+        <td class="small"><b><a href="/day/{{ d.day }}">{{ d.day.strftime("%a %d") }}</a></b> +<input type="hidden" name="new_day_{{ d_idx }}" value="{{ d.day }}"></td>
+        <td><select name="new_sport_{{ d_idx }}">{% for sp in kinds %}<option value="{{ sp }}">{{ sp }}</option>{% endfor %}</select></td>
+        <td><select name="new_kind_{{ d_idx }}">{% for sp, ks in kinds.items() %}<optgroup label="{{ sp }}">{% for k in ks %}<option value="{{ k }}">{{ k.replace("_"," ") }}</option>{% endfor %}</optgroup>{% endfor %}</select></td>
+        <td><input name="new_title_{{ d_idx }}" maxlength="80" placeholder="add session..."></td>
+        <td><input name="new_min_{{ d_idx }}" type="number" min="10" max="480" placeholder="min" style="width:72px"></td>
+        <td><input name="new_target_{{ d_idx }}" maxlength="120" placeholder="target"></td>
+        <td><input name="new_notes_{{ d_idx }}" maxlength="500" placeholder="notes"></td>
+        <td colspan="2" class="small">
+          {% if routines %}<select name="new_routine_{{ d_idx }}"><option value="">routine</option>{% for r in routines %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>{% else %}<span class="muted">new</span>{% endif %}
+        </td>
+      </tr>
+      {% if d.unplanned %}
+      <tr><td colspan="9" class="small muted">Recorded: {% for a in d.unplanned %}➕ {{ a.sport }} ({{ a|activity_summary }}){% if not loop.last %} &middot; {% endif %}{% endfor %}</td></tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <input type="hidden" name="existing_count" value="{{ row_ns.idx }}">
+  <div class="actions"><button>Save week</button><a class="btn secondary-btn" href="/calendar?view=week&start={{ first }}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -73,12 +73,15 @@ def calendar_page(
         p = plan.active_plan(s, user.id)
         if p:
             plan.ensure_weeks(s, user, p, max(today, anchor - timedelta(days=anchor.weekday())))
-        if view == "week":
+        if view in ("week", "sheet"):
+            from enduranceos.services import strength
+
             first = anchor - timedelta(days=anchor.weekday())
             days, warnings = calendar.week_view(s, user, first)
+            tpl = "calendar_sheet.html" if view == "sheet" else "calendar_week.html"
             return page(
                 request,
-                "calendar_week.html",
+                tpl,
                 user,
                 days=days,
                 warnings=warnings,
@@ -86,6 +89,8 @@ def calendar_page(
                 prev=(first - timedelta(days=7)).isoformat(),
                 next=(first + timedelta(days=7)).isoformat(),
                 has_plan=p is not None,
+                kinds=ADDABLE_KINDS,
+                routines=strength.routines(s, user.id),
                 msg=msg,
             )
         first, weeks = calendar.month_view(s, user, anchor)
@@ -228,6 +233,95 @@ def link(user_id: UserId, activity_id: int, workout_id: int = Form(...)) -> Resp
             matching.unlink(s, user.id, w)
         result = matching.link(s, user.id, act, w)
         return back(f"/workout/{w.id}", f"Linked. {result['summary']}")
+
+
+@router.post("/week/sheet")
+async def week_sheet_save(request: Request, user_id: UserId) -> Response:
+    raw = await request.form()
+    start_str = str(raw.get("start") or "")
+    try:
+        first = date.fromisoformat(start_str)
+    except ValueError:
+        return back("/calendar?view=sheet", "Invalid week date.")
+
+    edited = 0
+    added = 0
+    with db.session() as s:
+        user = load_user(s, user_id)
+        count = int(str(raw.get("existing_count") or "0") or "0")
+        for i in range(min(count, 50)):
+            wid_str = str(raw.get(f"wid_{i}") or "")
+            if not wid_str.isdigit():
+                continue
+            w = plan.get_workout(s, user.id, int(wid_str))
+            if w is None:
+                continue
+            sp = str(raw.get(f"sport_{i}") or w.sport)
+            kd = str(raw.get(f"kind_{i}") or w.kind)
+            if sp not in ADDABLE_KINDS or kd not in ADDABLE_KINDS[sp]:
+                sp, kd = w.sport, w.kind
+            try:
+                mins = max(10, min(480, int(str(raw.get(f"min_{i}") or "60"))))
+            except ValueError:
+                mins = 60
+            status = str(raw.get(f"status_{i}") or w.status)
+            if raw.get(f"rm_{i}"):
+                status = "cancelled"
+            plan.update_workout_inline(
+                s,
+                user,
+                w,
+                sport=Sport(sp),
+                kind=SessionKind(kd),
+                title=str(raw.get(f"title_{i}") or "").strip()[:80],
+                minutes=mins,
+                target=str(raw.get(f"target_{i}") or "").strip()[:120],
+                notes=str(raw.get(f"notes_{i}") or "").strip()[:500],
+                status=status,
+            )
+            edited += 1
+
+        for d_idx in range(7):
+            day_str = str(raw.get(f"new_day_{d_idx}") or "")
+            min_str = str(raw.get(f"new_min_{d_idx}") or "").strip()
+            title = str(raw.get(f"new_title_{d_idx}") or "").strip()[:80]
+            target = str(raw.get(f"new_target_{d_idx}") or "").strip()[:120]
+            notes = str(raw.get(f"new_notes_{d_idx}") or "").strip()[:500]
+            if not (min_str or title or target or notes):
+                continue
+            try:
+                day_val = date.fromisoformat(day_str)
+                mins = int(min_str) if min_str else 60
+            except ValueError:
+                continue
+            if not 10 <= mins <= 480:
+                continue
+            sp = str(raw.get(f"new_sport_{d_idx}") or "bike")
+            kd = str(raw.get(f"new_kind_{d_idx}") or "endurance")
+            if sp not in ADDABLE_KINDS:
+                continue
+            if kd not in ADDABLE_KINDS[sp]:
+                kd = ADDABLE_KINDS[sp][0]
+            rid = str(raw.get(f"new_routine_{d_idx}") or "")
+            plan.add_workout(
+                s,
+                user,
+                day_val,
+                Sport(sp),
+                SessionKind(kd),
+                mins,
+                title=title,
+                routine_id=int(rid) if rid.isdigit() else None,
+                target=target,
+                notes=notes,
+            )
+            added += 1
+
+        warnings = plan.week_check(s, user, first)
+    msg = f"Saved week ({edited} updated, {added} added)." + (
+        " Coach check: " + " ".join(warnings) if warnings else ""
+    )
+    return back(f"/calendar?view=sheet&start={first.isoformat()}", msg)
 
 
 @router.post("/week/repeat")

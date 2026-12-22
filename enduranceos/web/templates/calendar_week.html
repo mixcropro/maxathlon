@@ -5,6 +5,7 @@
   <a class="btn" href="/calendar?view=week&start={{ prev }}">&larr;</a>
   <a class="btn" href="/calendar?view=week">This week</a>
   <a class="btn" href="/calendar?view=week&start={{ next }}">&rarr;</a>
+  <a class="btn secondary-btn" href="/calendar?view=sheet&start={{ first }}">Sheet builder</a>
   <a class="btn secondary-btn" href="/calendar?view=month&start={{ first }}">Month view</a>
 </div>
 {% if days[0].phase %}<p class="muted">Phase: <b>{{ days[0].phase.replace("_", " ") }}</b></p>{% endif %}

@@ -211,3 +211,81 @@ def test_gemini_thought_signature_preserved_and_thinking_level_sent(
     replayed_tc = seen_bodies[1]["messages"][2]["tool_calls"][0]  # type: ignore[index]
     assert replayed_tc["extra_content"] == {"google": {"thought_signature": "sig-xyz-123"}}
     _ = ai_reply
+
+
+def test_week_sheet_builder_creates_edits_and_isolates(client: TestClient) -> None:
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    monday = date(2026, 12, 21)
+    sheet_get = client.get(f"/calendar?view=sheet&start={monday.isoformat()}").text
+    assert "Week Sheet" in sheet_get
+    assert "Copy week forward" in sheet_get
+
+    resp = client.post(
+        "/week/sheet",
+        data={
+            "start": monday.isoformat(),
+            "existing_count": "0",
+            "new_day_0": "2026-12-21",
+            "new_sport_0": "strength",
+            "new_kind_0": "strength",
+            "new_title_0": "Gym A",
+            "new_min_0": "60",
+            "new_target_0": "RPE 8",
+            "new_notes_0": "Full body",
+            "new_day_1": "2026-12-22",
+            "new_sport_1": "bike",
+            "new_kind_1": "threshold",
+            "new_title_1": "MyWhoosh FTP",
+            "new_min_1": "65",
+            "new_target_1": "220 W",
+        },
+    )
+    assert "0 updated, 2 added" in resp.text
+    assert "Gym A" in resp.text and "MyWhoosh FTP" in resp.text
+
+    from enduranceos.db import Workout
+
+    with db.session() as s:
+        wid = s.query(Workout).filter(Workout.local_date == date(2026, 12, 22)).one().id
+
+    # Edit existing row inline
+    edit_resp = client.post(
+        "/week/sheet",
+        data={
+            "start": monday.isoformat(),
+            "existing_count": "1",
+            "wid_0": str(wid),
+            "sport_0": "bike",
+            "kind_0": "threshold",
+            "title_0": "MyWhoosh FTP Edited",
+            "min_0": "75",
+            "target_0": "230 W",
+            "notes_0": "Sweet spot blocks",
+            "status_0": "planned",
+        },
+    )
+    assert "1 updated, 0 added" in edit_resp.text
+    assert "MyWhoosh FTP Edited" in edit_resp.text
+
+    # Cross-tenant isolation: other user cannot edit user 1's workout via /week/sheet
+    client.post("/logout")
+    signup(client, "other@example.com")
+    client.post("/onboarding", data=_profile_form())
+    hijack = client.post(
+        "/week/sheet",
+        data={
+            "start": monday.isoformat(),
+            "existing_count": "1",
+            "wid_0": str(wid),
+            "sport_0": "bike",
+            "kind_0": "threshold",
+            "title_0": "Hijacked",
+            "min_0": "15",
+            "rm_0": "1",
+        },
+    )
+    assert "0 updated" in hijack.text
+    with db.session() as s:
+        w = s.get(Workout, wid)
+        assert w is not None and w.status == "planned"
