@@ -269,3 +269,43 @@ def test_routine_editor_and_sessions_per_week(client: TestClient) -> None:
         uid = s.query(User).one().id
         assert latest_profile(s, uid).strength_sessions == 7  # type: ignore[union-attr]
     _ = timedelta
+
+
+def test_compact_reps_notation_and_exercise_note_persists(client: TestClient) -> None:
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    client.post(
+        "/strength/routine",
+        data={
+            "name": "Gym A",
+            "ex0": "bench_press",
+            "sets0": "3",
+            "rmin0": "8",
+            "rmax0": "10",
+            "load0": "60",
+        },
+    )
+    from enduranceos.db import StrengthRoutine
+
+    with db.session() as s:
+        rid = s.query(StrengthRoutine).one().id
+    page = client.get(f"/strength/session?routine={rid}").text
+    token = re.search(r'name="token" value="(\w+)"', page).group(1)  # type: ignore[union-attr]
+    # Submit compact 10/9/9 notation + exercise swap note without per-set r0_* fields
+    resp = client.post(
+        "/strength/session",
+        data={
+            "token": token,
+            "routine_id": str(rid),
+            "day": date.today().isoformat(),
+            "key0": "bench_press",
+            "target_sets0": "3",
+            "reps_line0": "10/9/9",
+            "kg_line0": "60",
+            "note0": "Left shoulder felt tight on set 3",
+        },
+    )
+    assert "Saved 1 exercises" in resp.text
+    next_page = client.get(f"/strength/session?routine={rid}").text
+    assert "Left shoulder felt tight on set 3" in next_page
+    assert "3 &times; 10" in next_page and "60 kg" in next_page

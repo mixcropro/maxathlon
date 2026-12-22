@@ -11,7 +11,24 @@
 <section class="card">
   <h2>Coach's check of this week</h2>
   {% for wmsg in warnings %}<p class="small">{{ wmsg }}</p>{% else %}<p class="small">✅ Balanced: recovery day present, hard sessions spaced, strength placed away from key runs.</p>{% endfor %}
-  <p class="small muted">Planned {{ days|sum(attribute="planned_min") }} min &middot; done {{ days|sum(attribute="done_min") }} min</p>
+  <p class="small muted">Planned {{ days|sum(attribute="planned_min") }} min &middot; done {{ days|sum(attribute="done_min") }} min
+  {% set week_kcal = namespace(total=0) %}
+  {% for d in days %}{% for p in d.planned %}{% if p.execution and p.execution.get("calories") %}{% set week_kcal.total = week_kcal.total + p.execution.get("calories") %}{% endif %}{% endfor %}{% for a in d.unplanned %}{% if a.extra and a.extra.get("calories") %}{% set week_kcal.total = week_kcal.total + a.extra.get("calories") %}{% endif %}{% endfor %}{% endfor %}
+  {% if week_kcal.total > 0 %}&middot; {{ week_kcal.total|round|int }} kcal recorded{% endif %}
+  </p>
+  <div class="metrics">
+  {% for sp, label in [("bike","Bike"),("run","Run"),("swim","Swim"),("strength","Strength"),("other","Other")] %}
+    {% set ns = namespace(plan=0, done=0) %}
+    {% for d in days %}
+      {% for p in d.planned %}{% if p.workout.sport == sp and p.workout.status != "cancelled" %}{% set ns.plan = ns.plan + ((p.content.duration_s or 0) / 60)|round|int %}{% endif %}{% endfor %}
+      {% for p in d.planned %}{% if p.workout.sport == sp and p.execution %}{% set ns.done = ns.done + ((p.execution.get("duration_s", 0) or 0) / 60)|round|int %}{% endif %}{% endfor %}
+      {% for a in d.unplanned %}{% if a.sport == sp %}{% set ns.done = ns.done + ((a.duration_s or 0) / 60)|round|int %}{% endif %}{% endfor %}
+    {% endfor %}
+    {% if ns.plan > 0 or ns.done > 0 %}
+    <div class="metric"><span class="small muted">{{ label }}</span><b>{{ ns.plan }} min</b><span class="small muted">done {{ ns.done }} min</span></div>
+    {% endif %}
+  {% endfor %}
+  </div>
 </section>
 <div class="week">
 {% for d in days %}
@@ -25,10 +42,11 @@
         {% if p.workout.key %}<span class="tag key">key</span>{% endif %}
         <span class="tag {{ 'done' if p.workout.status == 'completed' else ('skipped' if p.workout.status in ['skipped','cancelled'] else '') }}">{{ p.workout.status }}</span>
         {% if p.workout.source == "manual" %}<span class="tag">added by you</span>{% endif %}
+        {% if p.content.strength %}<div class="small muted">{{ p.content.strength|map(attribute="name")|join(" · ") }}</div>{% endif %}
         {% if ex %}<div class="small">{{ ex.summary }}</div>{% endif %}
       </a>
     {% else %}<p class="muted small">Rest / recovery</p>{% endfor %}
-    {% for a in d.unplanned %}<div class="session extra small">➕ Extra {{ a.sport }} from {{ a.source }}: {{ (a.duration_s / 60)|round|int }} min{% if a.distance_m %}, {{ (a.distance_m / 1000)|round(1) }} km{% endif %}</div>{% endfor %}
+    {% for a in d.unplanned %}<div class="session extra small">➕ <b>Extra {{ a.sport }}</b>{% if a.title %} ({{ a.title }}){% endif %} [{{ a.source }}]: {{ a|activity_summary }}</div>{% endfor %}
   </div>
 {% endfor %}
 </div>

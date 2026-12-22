@@ -7,32 +7,74 @@
   {% if w %}<input type="hidden" name="workout_id" value="{{ w.id }}">{% endif %}
   {% if routine_id %}<input type="hidden" name="routine_id" value="{{ routine_id }}">{% endif %}
   <div class="row"><label>Date <input name="day" type="date" value="{{ day }}" max="{{ today }}" required></label></div>
-  <p class="small muted">Boxes are filled with this session's targets: change them to what you actually did. Empty reps = set not done.</p>
-  {% for e in items %}{% set j = loop.index0 %}
-  <section class="card">
-    <input type="hidden" name="key{{ j }}" value="{{ e.key }}">
-    <h3>{{ e.name }}</h3>
-    <p class="small">Last time: {% if e.last %}<b>{{ e.last.text }}</b> <span class="muted">({{ e.last.day }})</span>{% else %}<span class="muted">not logged yet</span>{% endif %}<br>
-    This time: {% include "_targets.html" %}</p>
-    <p class="small muted">{{ e.advice_codes|map("reason")|join(" ") }} Target {{ e.rir_min|num }}-{{ e.rir_max|num }} reps in reserve.{% if e.cues %} {{ e.cues|join(" · ") }}{% endif %}</p>
-    {% if e.targets %}
-    <table><tr><th>Set</th><th>Reps</th><th>kg</th><th>RIR</th><th>Form broke?</th></tr>
-    {% for k in range([e.targets|length, 1]|max) %}{% set t = e.targets[k] if k < e.targets|length else none %}
-    <tr><td>{{ k + 1 }}</td>
-      <td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" value="{{ t.reps if t else '' }}"></td>
-      <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25" value="{{ t.load_kg|num if t and t.load_kg else '' }}"></td>
-      <td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td>
-      <td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>
+  <p class="small muted">Edit <b>Reps</b> (e.g. <code>10/9/9</code> or <code>8</code> for all sets), <b>KG</b>, swap an exercise, or add a note. Expand <i>Sets</i> for per-set RIR, form or pain.</p>
+
+  <div class="card table-wrap">
+  <table class="gym-table">
+    <thead><tr><th>Exercise</th><th>Last time</th><th>This time</th><th>Reps</th><th>KG</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for e in items %}{% set j = loop.index0 %}
+      <tr>
+        <td>
+          <select name="key{{ j }}" aria-label="Exercise {{ j + 1 }}">
+            {% if e.key not in choices|map(attribute=0)|list %}<option value="{{ e.key }}" selected>{{ e.name }}</option>{% endif %}
+            {% for ck, cname in choices %}<option value="{{ ck }}" {% if ck == e.key %}selected{% endif %}>{{ cname }}</option>{% endfor %}
+          </select>
+          <input type="hidden" name="target_sets{{ j }}" value="{{ [e.targets|length, 1]|max }}">
+          <div class="small muted">{{ e.advice_codes|map("reason")|join(" ") }}</div>
+        </td>
+        <td class="small">
+          {% if e.last %}<b>{{ e.last.text }}</b><br><span class="muted">{{ e.last.day }}</span>{% if e.last.note %}<div class="muted">“{{ e.last.note }}”</div>{% endif %}
+          {% else %}<span class="muted">not logged yet</span>{% endif %}
+        </td>
+        <td class="small">{% include "_targets.html" %}</td>
+        <td><input name="reps_line{{ j }}" class="compact-in" data-row="{{ j }}" data-kind="reps" value="{{ e.reps_line }}" placeholder="10/9/9" {% if not e.targets %}disabled{% endif %}></td>
+        <td><input name="kg_line{{ j }}" class="compact-in" data-row="{{ j }}" data-kind="kg" value="{{ e.kg_line }}" placeholder="kg" {% if not e.targets %}disabled{% endif %}></td>
+        <td><input name="note{{ j }}" maxlength="255" placeholder="note / off" value=""></td>
+      </tr>
+      {% if e.targets %}
+      <tr><td colspan="6" class="set-details-cell">
+        <details>
+          <summary class="small muted">Sets, RIR &amp; pain ({{ e.targets|length }} sets &middot; target {{ e.rir_min|num }}-{{ e.rir_max|num }} RIR)</summary>
+          <table><tr><th>Set</th><th>Reps</th><th>kg</th><th>RIR</th><th>Form broke?</th></tr>
+          {% for k in range([e.targets|length, 1]|max) %}{% set t = e.targets[k] if k < e.targets|length else none %}
+          <tr><td>{{ k + 1 }}</td>
+            <td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" value="{{ t.reps if t else '' }}"></td>
+            <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25" value="{{ t.load_kg|num if t and t.load_kg else '' }}"></td>
+            <td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td>
+            <td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>
+          {% endfor %}
+          {% if e.targets|length < max_sets %}{% set k = e.targets|length %}
+          <tr class="muted"><td>+</td><td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" placeholder="extra"></td>
+            <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25"></td><td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td><td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>{% endif %}
+          </table>
+          <label class="small">Pain (0-10) <input name="pain{{ j }}" type="number" min="0" max="10" value="0" style="max-width:80px"></label>
+        </details>
+      </td></tr>
+      {% endif %}
     {% endfor %}
-    {% if e.targets|length < max_sets %}{% set k = e.targets|length %}
-    <tr class="muted"><td>+</td><td><input name="r{{ j }}_{{ k }}" type="number" min="0" max="100" placeholder="extra set"></td>
-      <td><input name="w{{ j }}_{{ k }}" type="number" min="0" max="1000" step="0.25"></td><td><input name="rir{{ j }}_{{ k }}" type="number" min="0" max="10" step="0.5"></td><td><input type="checkbox" name="bad{{ j }}_{{ k }}"></td></tr>{% endif %}
-    </table>
-    <label class="small">Pain during this exercise (0-10) <input name="pain{{ j }}" type="number" min="0" max="10" value="0"></label>
-    {% endif %}
-  </section>
-  {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
   <div class="row"><label>Session effort (RPE 1-10, optional) <input name="rpe" type="number" min="1" max="10"></label></div>
   <div class="actions"><button>Save session</button><a class="btn secondary-btn" href="/strength">Cancel</a></div>
 </form>
+<script>
+document.querySelectorAll('.compact-in').forEach(inp => {
+  inp.addEventListener('input', () => {
+    const j = inp.dataset.row, kind = inp.dataset.kind;
+    const prefix = kind === 'reps' ? `r${j}_` : `w${j}_`;
+    const parts = inp.value.split('/').map(s => s.trim()).filter(Boolean);
+    const fields = [...document.querySelectorAll(`input[name^="${prefix}"]`)];
+    fields.forEach((f, idx) => {
+      if (idx >= (parts.length === 1 && kind === 'reps' ? Number(document.querySelector(`input[name="target_sets${j}"]`).value || 1) : parts.length)) {
+        if (kind === 'reps') f.value = '';
+        return;
+      }
+      f.value = parts[idx] ?? parts[parts.length - 1] ?? '';
+    });
+  });
+});
+</script>
 {% endblock %}

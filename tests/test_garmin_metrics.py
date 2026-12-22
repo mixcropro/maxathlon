@@ -122,3 +122,8 @@ def test_day_page_renders_garmin_metrics(
     assert "340 kcal" in page
     assert "Load 55" in page
     assert "TE 2.1/1.4" in page
+
+    week_page = client.get(f"/calendar?view=week&start={today.isoformat()}").text
+    assert "340 kcal" in week_page
+    assert "Load 55" in week_page
+    assert "Strength" in week_page

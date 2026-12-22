@@ -218,6 +218,7 @@ def session_page(
         if not content or not content.get("strength"):
             return back("/strength", "Nothing to log for that session.")
         items = strength.session_plan(s, user.id, content, day=day if day == today else None)
+        choices = strength.exercise_choices(s, user.id)
         return page(
             request,
             "strength_session.html",
@@ -226,11 +227,45 @@ def session_page(
             routine_id=routine,
             title=content.get("title", "Strength"),
             items=items[:MAX_EXERCISES],
+            choices=choices,
             day=day,
             token=strength.new_log_token(),
             max_sets=MAX_SETS,
             stopped=all(not e["targets"] for e in items),
         )
+
+
+def _compact_sets(
+    reps_text: str, kg_text: str, default_sets: int, pain: int
+) -> list[dict[str, Any]]:
+    reps_parts = [p.strip() for p in reps_text.replace(",", "/").split("/") if p.strip()]
+    if not reps_parts:
+        return []
+    rep_vals: list[int] = []
+    for p in reps_parts[:MAX_SETS]:
+        try:
+            v = int(float(p))
+        except ValueError:
+            return []
+        if 0 < v <= 100:
+            rep_vals.append(v)
+    if not rep_vals:
+        return []
+    if len(rep_vals) == 1 and default_sets > 1:
+        rep_vals = rep_vals * min(default_sets, MAX_SETS)
+    kg_parts = [p.strip().replace(",", ".") for p in kg_text.split("/") if p.strip()]
+    kg_vals: list[float | None] = []
+    for p in kg_parts:
+        try:
+            kv = float(p)
+        except ValueError:
+            kv = -1.0
+        kg_vals.append(kv if 0 <= kv <= 1000 else None)
+    out = []
+    for i, r in enumerate(rep_vals):
+        load = kg_vals[i] if i < len(kg_vals) else (kg_vals[-1] if kg_vals else None)
+        out.append({"reps": r, "load_kg": load, "rir": None, "technique_ok": True, "pain": pain})
+    return out
 
 
 @router.post("/strength/session")
@@ -246,6 +281,7 @@ async def session_save(request: Request, user_id: UserId) -> Response:
         if not key:
             continue
         pain = int(_num(raw, f"pain{j}", 0, 10) or 0)
+        note = str(raw.get(f"note{j}") or "").strip()[:255]
         sets = []
         for k in range(MAX_SETS):
             reps = _num(raw, f"r{j}_{k}", 0, 100)
@@ -260,7 +296,15 @@ async def session_save(request: Request, user_id: UserId) -> Response:
                     "pain": pain,
                 }
             )
-        entries.append(strength.LoggedExercise(key, sets))
+        if not sets and raw.get(f"reps_line{j}"):
+            n_sets = int(_num(raw, f"target_sets{j}", 1, MAX_SETS) or 1)
+            sets = _compact_sets(
+                str(raw.get(f"reps_line{j}") or ""),
+                str(raw.get(f"kg_line{j}") or ""),
+                n_sets,
+                pain,
+            )
+        entries.append(strength.LoggedExercise(key, sets, note=note))
     workout = str(raw.get("workout_id") or "")
     routine = str(raw.get("routine_id") or "")
     with db.session() as s:

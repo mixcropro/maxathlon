@@ -201,6 +201,7 @@ class StrengthLog(Base):
     equipment_id: Mapped[str] = mapped_column(String(64), default="")
     sets: Mapped[list[Any]] = mapped_column(JSON)  # [{reps, load_kg, rir, technique_ok, pain}]
     source: Mapped[str] = mapped_column(String(32), default="manual")
+    note: Mapped[str] = mapped_column(String(255), default="")
 
 
 class StrengthRoutine(Base):
@@ -412,6 +413,9 @@ def _ensure_additive_columns(eng: Engine) -> None:
             ("carbs_g", "FLOAT"),
             ("protein_g", "FLOAT"),
             ("fat_g", "FLOAT"),
+        ],
+        "strength_logs": [
+            ("note", "VARCHAR(255) NOT NULL DEFAULT ''"),
         ],
     }
     with eng.begin() as conn:

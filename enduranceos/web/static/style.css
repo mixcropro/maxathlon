@@ -55,3 +55,7 @@ article.knowledge h2 { font-size:1.05rem; } .provenance { font-size:.75rem; colo
 .verdict-on_target { border-left:6px solid var(--green); } .verdict-harder { border-left:6px solid var(--red); }
 .verdict-easier, .verdict-shorter, .verdict-partial { border-left:6px solid var(--yellow); }
 .phase { font-size:.68rem; color:var(--accent); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.table-wrap { overflow-x:auto; }
+.gym-table th, .gym-table td { padding:8px 6px; }
+.gym-table .compact-in { min-width:74px; }
+.set-details-cell { border-bottom:1px solid var(--line); padding-top:0; }

@@ -328,6 +328,46 @@ def readiness_by_exercise(
     return out
 
 
+def exercise_choices(s: Session, user_id: int) -> list[tuple[str, str]]:
+    """All catalog + custom exercises sorted by display name."""
+    cat = user_catalog(s, user_id)
+    return sorted(((k, ex.name) for k, ex in cat.exercises.items()), key=lambda x: x[1].lower())
+
+
+def _last_notes(s: Session, user_id: int, keys: list[str]) -> dict[str, str]:
+    if not keys:
+        return {}
+    rows = s.scalars(
+        select(StrengthLog)
+        .where(
+            StrengthLog.user_id == user_id,
+            StrengthLog.exercise_key.in_(keys),
+            StrengthLog.note != "",
+        )
+        .order_by(StrengthLog.day.desc(), StrengthLog.id.desc())
+    )
+    out: dict[str, str] = {}
+    for row in rows:
+        out.setdefault(row.exercise_key, row.note)
+    return out
+
+
+def _compact_reps(targets: list[SetTarget]) -> str:
+    if not targets:
+        return ""
+    reps = [str(t.reps) for t in targets]
+    return reps[0] if len(set(reps)) == 1 else "/".join(reps)
+
+
+def _compact_kg(targets: list[SetTarget]) -> str:
+    if not targets:
+        return ""
+    vals = [f"{round(float(t.load_kg), 2):g}" for t in targets if t.load_kg is not None]
+    if not vals:
+        return ""
+    return vals[0] if len(set(vals)) == 1 else "/".join(vals)
+
+
 def session_plan(
     s: Session,
     user_id: int,
@@ -348,6 +388,7 @@ def session_plan(
     rows = _routine_rows(s, user_id, str(content.get("template_id", "")))
     items = content.get("strength", [])
     keys = [ex["key"] for ex in items]
+    notes_by_key = _last_notes(s, user_id, keys)
     ready = (
         readiness_by_exercise(s, user_id, day, catalog, keys)
         if day is not None and day == today
@@ -396,7 +437,18 @@ def session_plan(
                 "advice_codes": codes,
                 "action": decision.action.value,
                 "targets": [{"reps": t.reps, "load_kg": t.load_kg} for t in targets],
-                "last": {"day": last.day, "text": _sets_text(last)} if last else None,
+                "reps_line": _compact_reps(targets),
+                "kg_line": _compact_kg(targets),
+                "last": (
+                    {
+                        "day": last.day,
+                        "text": _sets_text(last),
+                        "note": notes_by_key.get(key, ""),
+                    }
+                    if last
+                    else None
+                ),
+                "last_note": notes_by_key.get(key, ""),
                 "increment_kg": increment,
             }
         )
@@ -440,6 +492,7 @@ def routine_content(s: Session, user_id: int, routine_id: int) -> dict[str, Any]
 class LoggedExercise:
     key: str
     sets: list[dict[str, Any]]  # {reps, load_kg, rir, technique_ok, pain}
+    note: str = ""
 
 
 def new_log_token() -> str:
@@ -473,7 +526,16 @@ def log_session(
     for e in entries:
         if e.key not in catalog or not e.sets:
             continue
-        s.add(StrengthLog(user_id=user.id, day=day, exercise_key=e.key, sets=e.sets, source=source))
+        s.add(
+            StrengthLog(
+                user_id=user.id,
+                day=day,
+                exercise_key=e.key,
+                sets=e.sets,
+                source=source,
+                note=e.note[:255],
+            )
+        )
         saved += 1
     if saved == 0:
         return "Nothing to save: enter reps for at least one set."
