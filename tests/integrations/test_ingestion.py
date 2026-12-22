@@ -300,3 +300,28 @@ def test_client_auth_error() -> None:
     client = IntervalsClient("k", transport=httpx.MockTransport(lambda r: httpx.Response(401)))
     with pytest.raises(ProviderAuthError):
         client.activities(date(2026, 12, 1), date(2026, 12, 7))
+
+
+def test_indoor_virtual_ride_dedupes_with_garmin_edge_despite_distance_diff() -> None:
+    edge = ActivitySummary(
+        id="g1",
+        sport=Sport.BIKE,
+        start_utc=datetime(2026, 12, 7, 17, 0, tzinfo=UTC),
+        local_date=date(2026, 12, 7),
+        duration_s=3600,
+        distance_m=26400,
+        indoor=True,
+        source="garmin",
+    )
+    mywhoosh = ActivitySummary(
+        id="i1",
+        sport=Sport.BIKE,
+        start_utc=datetime(2026, 12, 7, 17, 1, tzinfo=UTC),
+        local_date=date(2026, 12, 7),
+        duration_s=3610,
+        distance_m=34200,
+        indoor=True,
+        source="intervals_icu",
+    )
+    assert classify(Fingerprint(edge), Fingerprint(mywhoosh)) == Match.LIKELY_SAME
+    assert classify(Fingerprint(mywhoosh), Fingerprint(edge)) == Match.LIKELY_SAME

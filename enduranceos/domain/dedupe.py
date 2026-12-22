@@ -53,8 +53,11 @@ def classify(
     if x.sport != y.sport:
         return Match.AMBIGUOUS if gap <= start_tolerance_s else Match.DIFFERENT
     dur_ok = _rel_diff(x.duration_s, y.duration_s) <= duration_tolerance
+    # Indoor virtual rides/runs (e.g. MyWhoosh vs Garmin Edge) have different virtual distances.
     dist_ok = (
-        x.distance_m is None
+        x.indoor
+        or y.indoor
+        or x.distance_m is None
         or y.distance_m is None
         or _rel_diff(x.distance_m, y.distance_m) <= distance_tolerance
     )

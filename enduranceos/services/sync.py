@@ -313,6 +313,33 @@ def _sync_intervals_events(
     return added
 
 
+def _link_existing_duplicates(s: Session, user_id: int) -> None:
+    """Link any existing unlinked duplicate activities (e.g. Garmin Edge + MyWhoosh)."""
+    rows = list(
+        s.scalars(
+            select(Activity)
+            .where(Activity.user_id == user_id, Activity.duplicate_of.is_(None))
+            .order_by(Activity.start_utc, Activity.id)
+        )
+    )
+    fps = [(r, Fingerprint(to_summary(r))) for r in rows]
+    for i, (r, fp) in enumerate(fps):
+        if r.duplicate_of is not None:
+            continue
+        for other, other_fp in fps[:i]:
+            if other.duplicate_of is not None:
+                continue
+            if abs((r.local_date - other.local_date).days) > 1:
+                continue
+            if classify(fp, other_fp) in (Match.LIKELY_SAME, Match.DUPLICATE):
+                # Prefer keeping Garmin as primary if one is Garmin
+                if r.source == "garmin" and other.source != "garmin":
+                    other.duplicate_of = r.id
+                else:
+                    r.duplicate_of = other.id
+                break
+
+
 def sync_user(s: Session, user: User, *, lookback_days: int | None = None) -> SyncResult:
     total = SyncResult()
     for fn in (sync_garmin, sync_intervals):
@@ -321,6 +348,7 @@ def sync_user(s: Session, user: User, *, lookback_days: int | None = None) -> Sy
         total.activities_linked += r.activities_linked
         total.wellness_days += r.wellness_days
         total.errors += r.errors
+    _link_existing_duplicates(s, user.id)
     from enduranceos.services.matching import match_recent
 
     today = now_local_date(user)
