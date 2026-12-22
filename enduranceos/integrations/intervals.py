@@ -16,6 +16,7 @@ import httpx
 
 from enduranceos.domain.activity import ActivitySummary, Sport
 from enduranceos.domain.baselines import Observation
+from enduranceos.domain.schedule import SessionKind
 
 BASE_URL = "https://intervals.icu"
 USER_AGENT = "Maxathlon/0.1 (+self-hosted coaching)"
@@ -110,6 +111,74 @@ class NutritionIntake:
     fat_g: float | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class PlannedEvent:
+    external_id: str
+    local_date: date
+    sport: Sport
+    kind: SessionKind
+    title: str
+    duration_s: int
+    description: str = ""
+    icu_training_load: float | None = None
+
+
+def _infer_kind(name: str, intensity: float | None) -> SessionKind:
+    low = name.lower()
+    if any(w in low for w in ("recovery", "active recovery", "easy")):
+        return SessionKind.RECOVERY
+    if any(w in low for w in ("vo2", "anaerobic", "phosphate", "sprint")):
+        return SessionKind.VO2
+    if any(w in low for w in ("threshold", "tt ", "ftp", "sweet spot", "lactate")):
+        return SessionKind.THRESHOLD
+    if any(w in low for w in ("tempo", "endurance 12", "aerobic 15")):
+        return SessionKind.TEMPO
+    if intensity is not None:
+        if intensity >= 95:
+            return SessionKind.VO2
+        if intensity >= 82:
+            return SessionKind.THRESHOLD
+        if intensity <= 65:
+            return SessionKind.RECOVERY
+    return SessionKind.ENDURANCE
+
+
+def map_events(rows: Sequence[Mapping[str, Any]]) -> list[PlannedEvent]:
+    """Map Intervals.icu calendar events (e.g. synced from MyWhoosh) to planned workouts."""
+    out: list[PlannedEvent] = []
+    for raw in rows:
+        if str(raw.get("category") or "") != "WORKOUT":
+            continue
+        ext_id = raw.get("id")
+        start_raw = str(raw.get("start_date_local") or "")[:10]
+        try:
+            day = date.fromisoformat(start_raw)
+        except ValueError:
+            continue
+        if ext_id is None:
+            continue
+        sport = TYPE_MAP.get(str(raw.get("type") or ""), Sport.OTHER)
+        title = str(raw.get("name") or f"{sport.value} workout")[:80]
+        dur = _f(raw.get("moving_time")) or _f(raw.get("duration")) or 3600.0
+        duration_s = max(600, min(8 * 3600, round(dur)))
+        intensity = _f(raw.get("icu_intensity"))
+        load = _f(raw.get("icu_training_load"))
+        desc = str(raw.get("description") or "")[:500]
+        out.append(
+            PlannedEvent(
+                external_id=str(ext_id),
+                local_date=day,
+                sport=sport,
+                kind=_infer_kind(title, intensity),
+                title=title,
+                duration_s=duration_s,
+                description=desc,
+                icu_training_load=load,
+            )
+        )
+    return out
+
+
 @dataclass(slots=True)
 class MappedWellness:
     hrv_ln_rmssd: list[Observation] = field(default_factory=list)
@@ -199,6 +268,14 @@ class IntervalsClient:
     def wellness(self, oldest: date, newest: date) -> list[dict[str, Any]]:
         data = self._get(
             "/api/v1/athlete/0/wellness",
+            {"oldest": oldest.isoformat(), "newest": newest.isoformat()},
+        )
+        return list(data) if isinstance(data, list) else []
+
+    def events(self, oldest: date, newest: date) -> list[dict[str, Any]]:
+        """Planned calendar events (including workouts synced from MyWhoosh)."""
+        data = self._get(
+            "/api/v1/athlete/0/events",
             {"oldest": oldest.isoformat(), "newest": newest.isoformat()},
         )
         return list(data) if isinstance(data, list) else []

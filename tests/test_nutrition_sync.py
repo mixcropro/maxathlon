@@ -62,6 +62,7 @@ def test_intervals_nutrition_sync_renders_and_isolates(
     client.post("/onboarding", data=_profile_form())
 
     monkeypatch.setattr(IntervalsClient, "activities", lambda self, oldest, newest: [])
+    monkeypatch.setattr(IntervalsClient, "events", lambda self, oldest, newest: [])
     monkeypatch.setattr(
         IntervalsClient,
         "wellness",
@@ -109,6 +110,7 @@ def test_eating_disorder_flag_hides_logged_intake(
     client.post("/onboarding", data=form)
 
     monkeypatch.setattr(IntervalsClient, "activities", lambda self, oldest, newest: [])
+    monkeypatch.setattr(IntervalsClient, "events", lambda self, oldest, newest: [])
     monkeypatch.setattr(
         IntervalsClient,
         "wellness",
@@ -129,3 +131,59 @@ def test_eating_disorder_flag_hides_logged_intake(
 
     assert "1800 kcal" not in client.get("/nutrition").text
     assert "1800 kcal" not in client.get(f"/day/{today.isoformat()}").text
+
+
+def test_intervals_planned_events_sync_and_respects_removal(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date.today()
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+
+    monkeypatch.setattr(IntervalsClient, "activities", lambda self, oldest, newest: [])
+    monkeypatch.setattr(IntervalsClient, "wellness", lambda self, oldest, newest: [])
+    monkeypatch.setattr(
+        IntervalsClient,
+        "events",
+        lambda self, oldest, newest: [
+            {
+                "id": "ev-901",
+                "category": "WORKOUT",
+                "start_date_local": f"{today.isoformat()}T00:00:00",
+                "type": "VirtualRide",
+                "name": "TT Speed #1",
+                "moving_time": 3900,
+                "icu_intensity": 77,
+                "icu_training_load": 63,
+                "description": "MyWhoosh Early Base",
+            },
+            {
+                "id": "ev-note",
+                "category": "NOTE",
+                "start_date_local": f"{today.isoformat()}T00:00:00",
+                "name": "Ignore notes",
+            },
+        ],
+    )
+    with db.session() as s:
+        u = s.query(db.User).one()
+        u.intervals_key_encrypted = security.encrypt("fake-intervals-key")
+        sync_intervals(s, u, today=today)
+
+    day_page = client.get(f"/day/{today.isoformat()}").text
+    assert "TT Speed #1" in day_page
+    assert "Ignore notes" not in day_page
+
+    # Athlete removes the workout -> re-syncing must NOT re-add it
+    from enduranceos.db import Workout
+
+    with db.session() as s:
+        w = s.query(Workout).filter(Workout.source == "intervals_icu").one()
+        wid = w.id
+    client.post(f"/workout/{wid}/remove")
+    with db.session() as s:
+        u = s.query(db.User).one()
+        sync_intervals(s, u, today=today)
+        assert (
+            s.query(Workout).filter(Workout.source == "intervals_icu").one().status == "cancelled"
+        )

@@ -7,12 +7,22 @@ the same ride from Garmin and Intervals.icu is linked, never double counted.
 import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from enduranceos import security
-from enduranceos.db import Activity, AuditEvent, User, WellnessDay, utc_today, utcnow
+from enduranceos.db import (
+    Activity,
+    AuditEvent,
+    User,
+    WellnessDay,
+    Workout,
+    WorkoutVersion,
+    utc_today,
+    utcnow,
+)
 from enduranceos.domain.activity import ActivitySummary
 from enduranceos.domain.dedupe import Fingerprint, Match, classify
 from enduranceos.integrations import garmin, intervals
@@ -237,11 +247,70 @@ def sync_intervals(
         for d, vals in days.items():
             _upsert_wellness(s, user.id, d, "intervals", **vals)
         result.wellness_days = len(days)
+        _sync_intervals_events(s, user.id, client, today)
     except intervals.ProviderError as exc:
         result.errors.append(str(exc))
     finally:
         client.close()
     return result
+
+
+def _sync_intervals_events(
+    s: Session, user_id: int, client: intervals.IntervalsClient, today: date
+) -> int:
+    """Import upcoming planned workouts (e.g. MyWhoosh) idempotently; respect athlete removals."""
+    from enduranceos.services.plan import active_plan, current_content
+
+    events = intervals.map_events(client.events(today, today + timedelta(days=14)))
+    if not events:
+        return 0
+    existing_ids = {
+        str(current_content(s, w)[0].get("external_id") or "")
+        for w in s.scalars(
+            select(Workout).where(Workout.user_id == user_id, Workout.source == "intervals_icu")
+        )
+    }
+    p = active_plan(s, user_id)
+    added = 0
+    for ev in events:
+        k = f"icu:{ev.external_id}"
+        if k in existing_ids:
+            continue  # keep athlete edits/cancellations intact
+        note = f"Planned TSS ~{round(ev.icu_training_load)}" if ev.icu_training_load else ""
+        content: dict[str, Any] = {
+            "external_id": k,
+            "title": ev.title,
+            "duration_s": ev.duration_s,
+            "sport": ev.sport.value,
+            "kind": ev.kind.value,
+            "stimulus": ev.description or f"Synced from Intervals.icu ({ev.sport.value}).",
+            "note": note,
+            "steps": [],
+        }
+        w = Workout(
+            user_id=user_id,
+            plan_id=p.id if p else None,
+            local_date=ev.local_date,
+            sport=ev.sport.value,
+            kind=ev.kind.value,
+            key=ev.kind.value in ("threshold", "vo2", "race_pace", "tempo"),
+            source="intervals_icu",
+            status="planned",
+            current_version=1,
+        )
+        s.add(w)
+        s.flush()
+        s.add(
+            WorkoutVersion(
+                workout_id=w.id,
+                version=1,
+                content=content,
+                reason_codes=["INTERVALS_CALENDAR_EVENT"],
+                created_by="intervals_icu",
+            )
+        )
+        added += 1
+    return added
 
 
 def sync_user(s: Session, user: User, *, lookback_days: int | None = None) -> SyncResult:
