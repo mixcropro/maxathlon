@@ -87,6 +87,7 @@ class ProfileForm(BaseModel):
     bench_5rm_kg: float | None = None
     # --- preferences and coaching style
     preferred_long_day: int | None = 5
+    preferred_long_days: list[int] = Field(default_factory=lambda: [5, 6])
     why: str = ""  # what drives you (used by the coach to keep you motivated)
     # Apply benchmark changes found in Garmin/Intervals/your rides automatically.
     auto_update_benchmarks: bool = False

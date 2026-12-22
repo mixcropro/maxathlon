@@ -189,6 +189,7 @@ def sync_garmin(
                 sleep_score=d.sleep_score,
                 body_battery=d.body_battery_high,
                 stress=d.stress_avg,
+                kcal_consumed=d.kcal_consumed,
             )
         result.wellness_days = len(days)
     except garmin.GarminError as exc:

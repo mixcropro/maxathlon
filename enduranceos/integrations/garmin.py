@@ -306,6 +306,7 @@ class GarminDay:
     sleep_score: float | None = None
     body_battery_high: float | None = None
     stress_avg: float | None = None
+    kcal_consumed: float | None = None
 
 
 def map_wellness(
@@ -334,4 +335,7 @@ def map_wellness(
             g.resting_hr = _num((d.get("heartRate") or {}).get("restingValue"))
             g.stress_avg = _num((d.get("stress") or {}).get("avgLevel"))
             g.body_battery_high = _num((d.get("bodyBattery") or {}).get("maxValue"))
+            kcal = _num(d.get("consumedKilocalories")) or _num(d.get("caloriesConsumed"))
+            if kcal is not None and 0 < kcal <= 15000:
+                g.kcal_consumed = round(kcal, 0)
     return days

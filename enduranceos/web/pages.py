@@ -282,7 +282,15 @@ async def onboarding_save(request: Request, user_id: UserId) -> Response:
         squat_5rm_kg=num("squat_5rm_kg"),
         deadlift_5rm_kg=num("deadlift_5rm_kg"),
         bench_5rm_kg=num("bench_5rm_kg"),
-        preferred_long_day=whole("preferred_long_day") if get("preferred_long_day") else None,
+        preferred_long_days=[
+            int(str(x)) for x in raw.getlist("preferred_long_days") if str(x).isdigit()
+        ],
+        preferred_long_day=(
+            int(str(raw.getlist("preferred_long_days")[0]))
+            if raw.getlist("preferred_long_days")
+            and str(raw.getlist("preferred_long_days")[0]).isdigit()
+            else (whole("preferred_long_day") if get("preferred_long_day") else None)
+        ),
         why=get("why")[:500],
         coach_tone=choice("coach_tone", ("supportive", "direct"), "supportive"),
         detail_level=choice("detail_level", ("short", "detailed"), "short"),

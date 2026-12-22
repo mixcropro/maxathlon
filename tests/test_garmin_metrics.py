@@ -147,3 +147,35 @@ def test_settings_30_day_resync_uses_30_day_window(
     resp = client.post("/sync", data={"days": "30"})
     assert resp.status_code == 200
     assert seen == [30]
+
+
+def test_garmin_consumed_kcal_and_multi_long_days(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date.today()
+    signup(client)
+    form = _profile_form()
+    form["preferred_long_days"] = ["5", "6"]  # type: ignore[assignment]
+    client.post("/onboarding", data=form)
+
+    monkeypatch.setattr(GarminClient, "activities", lambda self, s, e, limit=100: [])
+    monkeypatch.setattr(GarminClient, "hrv", lambda self, s, e: [])
+    monkeypatch.setattr(GarminClient, "sleep", lambda self, s, e: [])
+    monkeypatch.setattr(
+        GarminClient,
+        "daily_summaries",
+        lambda self, s, e: [{"calendarDate": today.isoformat(), "consumedKilocalories": 2580}],
+    )
+    with db.session() as s:
+        u = s.query(db.User).one()
+        u.garmin_key_encrypted = security.encrypt("fake-garmin-key")
+        sync_garmin(s, u, today=today)
+
+    nut = client.get("/nutrition").text
+    assert "2580 kcal" in nut
+    from enduranceos.services.profile import latest_profile
+
+    with db.session() as s:
+        u = s.query(db.User).one()
+        prof = latest_profile(s, u.id)
+        assert prof is not None and prof.preferred_long_days == [5, 6]

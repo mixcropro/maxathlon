@@ -75,20 +75,31 @@
 </section>
 
 <section class="card"><h2>6. When and where can you train?</h2>
-  <table><tr><th>Day</th><th>Morning min</th><th>Evening min</th><th>Where</th><th>Rest</th></tr>
+  <table><tr><th>Day</th><th>Where you can train</th><th>Rest day</th></tr>
   {% for i in range(7) %}{% set d = f.days[i] %}
-  <tr><td>{{ weekdays[i] }}</td>
-    <td><input name="d{{ i }}_am" type="number" value="{{ d.morning_min }}"></td>
-    <td><input name="d{{ i }}_pm" type="number" value="{{ d.evening_min }}"></td>
+  <tr><td><b>{{ weekdays[i] }}</b></td>
     <td class="small">{% for loc in ["outdoor","home","gym","pool","open_water"] %}<label><input type="checkbox" name="d{{ i }}_loc" value="{{ loc }}" {% if loc in d.locations %}checked{% endif %}> {{ loc.replace("_"," ") }}</label> {% endfor %}</td>
     <td><input type="checkbox" name="rest_days" value="{{ i }}" {% if i in f.rest_days %}checked{% endif %}></td></tr>
   {% endfor %}</table>
-  <label>Preferred day for long sessions <select name="preferred_long_day">{% for i in range(7) %}<option value="{{ i }}" {% if f.preferred_long_day == i %}selected{% endif %}>{{ weekdays[i] }}</option>{% endfor %}</select></label>
+  <label class="small" style="margin-top:8px;display:block"><b>Preferred days for long sessions</b></label>
+  <div class="checks">{% for i in range(7) %}<label><input type="checkbox" name="preferred_long_days" value="{{ i }}" {% if i in f.preferred_long_days or f.preferred_long_day == i %}checked{% endif %}> {{ weekdays[i] }}</label>{% endfor %}</div>
+  <details style="margin-top:8px"><summary class="small muted">Optional: set exact morning / evening minutes per day</summary>
+    <table><tr><th>Day</th><th>Morning min</th><th>Evening min</th></tr>
+    {% for i in range(7) %}{% set d = f.days[i] %}
+    <tr><td>{{ weekdays[i] }}</td>
+      <td><input name="d{{ i }}_am" type="number" value="{{ d.morning_min }}"></td>
+      <td><input name="d{{ i }}_pm" type="number" value="{{ d.evening_min }}"></td></tr>
+    {% endfor %}</table>
+  </details>
 </section>
 
 <section class="card"><h2>7. Equipment</h2>
-  <div class="checks">{% for e in ["garmin_watch","hr_strap","power_meter","indoor_trainer","treadmill","bike","running_shoes","pool_access","open_water_access","gym_membership","barbell","rack","bench","box","dumbbell","kettlebell","band","cable","pullup_bar","trap_bar","machine_leg_press","machine_leg_curl","machine_chest_press","lat_pulldown","machine_seated_calf","medicine_ball","ab_wheel","suspension_trainer"] %}
-  <label><input type="checkbox" name="equipment" value="{{ e }}" {% if e in f.equipment %}checked{% endif %}> {{ e.replace("_"," ") }}</label>{% endfor %}</div>
+  <p class="small muted">Endurance &amp; tracking</p>
+  <div class="checks">{% for e, lbl in [("garmin_watch","Garmin watch"),("hr_strap","HR strap"),("power_meter","Power meter"),("indoor_trainer","Indoor trainer"),("treadmill","Treadmill"),("bike","Road / tri bike"),("running_shoes","Running shoes"),("pool_access","Pool access"),("open_water_access","Open water")] %}
+  <label><input type="checkbox" name="equipment" value="{{ e }}" {% if e in f.equipment %}checked{% endif %}> {{ lbl }}</label>{% endfor %}</div>
+  <p class="small muted" style="margin-top:8px">Gym &amp; strength</p>
+  <div class="checks">{% for e, lbl in [("gym_membership","Commercial gym (machines/racks)"),("barbell","Barbell"),("rack","Squat rack"),("bench","Bench"),("dumbbell","Dumbbells"),("kettlebell","Kettlebells"),("cable","Cables"),("pullup_bar","Pull-up bar"),("band","Resistance bands"),("trap_bar","Trap bar"),("box","Plyo box")] %}
+  <label><input type="checkbox" name="equipment" value="{{ e }}" {% if e in f.equipment %}checked{% endif %}> {{ lbl }}</label>{% endfor %}</div>
 </section>
 
 <section class="card"><h2>8. Strength</h2>
