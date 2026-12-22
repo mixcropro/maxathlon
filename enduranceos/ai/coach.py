@@ -498,6 +498,7 @@ def ai_reply(s: Session, user: User, text: str, today: date) -> str:
             security.decrypt(user.ai_key_encrypted),
             user.ai_model,
             user.ai_base_url,
+            thinking=user.ai_thinking,
         )
     except AIError as exc:
         return _save_fallback(str(exc))
@@ -515,7 +516,12 @@ def ai_reply(s: Session, user: User, text: str, today: date) -> str:
                     "role": "assistant",
                     "content": reply.text,
                     "tool_calls": [
-                        {"id": c.id, "name": c.name, "arguments": c.arguments}
+                        {
+                            "id": c.id,
+                            "name": c.name,
+                            "arguments": c.arguments,
+                            **({"extra_content": c.extra_content} if c.extra_content else {}),
+                        }
                         for c in reply.tool_calls
                     ],
                 }

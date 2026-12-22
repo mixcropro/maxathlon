@@ -59,6 +59,7 @@ class User(Base):
     # AI: provider "none" means no-AI mode. Keys are stored encrypted (see security.py).
     ai_provider: Mapped[str] = mapped_column(String(32), default="none")
     ai_model: Mapped[str] = mapped_column(String(100), default="")
+    ai_thinking: Mapped[str] = mapped_column(String(16), default="")
     ai_base_url: Mapped[str] = mapped_column(String(255), default="")
     ai_key_encrypted: Mapped[str] = mapped_column(Text, default="")
     # Integrations (encrypted credentials) and sync state.
@@ -407,6 +408,7 @@ def _ensure_additive_columns(eng: Engine) -> None:
             ("session_epoch", "INTEGER NOT NULL DEFAULT 1"),
             ("consent_at", "DATETIME"),
             ("email_verified_at", "DATETIME"),
+            ("ai_thinking", "VARCHAR(16) NOT NULL DEFAULT ''"),
         ],
         "wellness_days": [
             ("kcal_consumed", "FLOAT"),

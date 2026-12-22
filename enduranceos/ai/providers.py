@@ -89,6 +89,7 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, Any]
+    extra_content: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -131,6 +132,8 @@ class Provider:
         model: str = "",
         base_url: str = "",
         transport: httpx.BaseTransport | None = None,
+        *,
+        thinking: str = "",
     ) -> None:
         if preset_id not in PRESETS or preset_id == "none":
             raise AIError("Unknown AI provider")
@@ -140,6 +143,7 @@ class Provider:
         self.model = model or self.preset.default_model
         if not self.model:
             raise AIError("Enter a model name for this provider in Settings")
+        self.thinking = thinking if thinking in ("minimal", "low", "medium", "high") else ""
         self.base_url = (
             check_custom_url(base_url) if preset_id == "custom" else self.preset.base_url
         )
@@ -200,26 +204,31 @@ class Provider:
                     {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
                 )
             elif m.get("tool_calls"):
+                tc_list = []
+                for c in m["tool_calls"]:
+                    item: dict[str, Any] = {
+                        "id": c["id"],
+                        "type": "function",
+                        "function": {
+                            "name": c["name"],
+                            "arguments": json.dumps(c["arguments"]),
+                        },
+                    }
+                    if c.get("extra_content"):
+                        item["extra_content"] = c["extra_content"]
+                    tc_list.append(item)
                 msgs.append(
                     {
                         "role": "assistant",
                         "content": m.get("content") or None,
-                        "tool_calls": [
-                            {
-                                "id": c["id"],
-                                "type": "function",
-                                "function": {
-                                    "name": c["name"],
-                                    "arguments": json.dumps(c["arguments"]),
-                                },
-                            }
-                            for c in m["tool_calls"]
-                        ],
+                        "tool_calls": tc_list,
                     }
                 )
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
         body: dict[str, Any] = {"model": self.model, "messages": msgs, "max_tokens": max_tokens}
+        if self.thinking:
+            body["reasoning_effort"] = self.thinking
         if tools:
             body["tools"] = [
                 {
@@ -242,7 +251,14 @@ class Provider:
                 args = json.loads(c["function"].get("arguments") or "{}")
             except json.JSONDecodeError:
                 args = {}
-            calls.append(ToolCall(c.get("id", c["function"]["name"]), c["function"]["name"], args))
+            calls.append(
+                ToolCall(
+                    c.get("id", c["function"]["name"]),
+                    c["function"]["name"],
+                    args,
+                    c.get("extra_content"),
+                )
+            )
         tokens = int((data.get("usage") or {}).get("total_tokens") or 0)
         return Reply(msg.get("content") or "", calls, tokens)
 

@@ -120,3 +120,94 @@ def test_repeat_week_and_deload_week(client: TestClient) -> None:
         c, _ = current_content(s, w)
         assert c["duration_s"] == 35 * 60
         assert c.get("deload") is True
+
+
+def test_gemini_thought_signature_preserved_and_thinking_level_sent(
+    client: TestClient,
+) -> None:
+    import json
+
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    client.post(
+        "/settings/ai",
+        data={
+            "provider": "gemini",
+            "model": "gemini-3.5-flash-lite",
+            "thinking": "low",
+            "api_key": "AIza-fake-key-for-test",
+        },
+    )
+
+    seen_bodies: list[dict[str, object]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        seen_bodies.append(body)
+        if len(seen_bodies) == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": None,
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {"name": "get_today", "arguments": "{}"},
+                                        "extra_content": {
+                                            "google": {"thought_signature": "sig-xyz-123"}
+                                        },
+                                    }
+                                ],
+                            }
+                        }
+                    ],
+                    "usage": {"total_tokens": 50},
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"role": "assistant", "content": "Looking good today."}}],
+                "usage": {"total_tokens": 80},
+            },
+        )
+
+    from enduranceos.ai.coach import ai_reply
+    from enduranceos.ai.providers import Tool
+
+    p = Provider(
+        "gemini",
+        "AIza-fake-key-for-test",
+        "gemini-3.5-flash-lite",
+        thinking="low",
+        transport=httpx.MockTransport(handler),
+    )
+    msgs = [{"role": "user", "content": "What should I do today?"}]
+    r1 = p.chat("sys", msgs, [Tool("get_today", "desc", {"type": "object", "properties": {}})])
+    assert r1.tool_calls[0].extra_content == {"google": {"thought_signature": "sig-xyz-123"}}
+    msgs.append(
+        {
+            "role": "assistant",
+            "content": r1.text,
+            "tool_calls": [
+                {
+                    "id": r1.tool_calls[0].id,
+                    "name": r1.tool_calls[0].name,
+                    "arguments": r1.tool_calls[0].arguments,
+                    "extra_content": r1.tool_calls[0].extra_content,
+                }
+            ],
+        }
+    )
+    msgs.append({"role": "tool", "tool_call_id": "call_1", "name": "get_today", "content": "{}"})
+    r2 = p.chat("sys", msgs, [Tool("get_today", "desc", {"type": "object", "properties": {}})])
+    assert r2.text == "Looking good today."
+    assert seen_bodies[0]["reasoning_effort"] == "low"
+    replayed_tc = seen_bodies[1]["messages"][2]["tool_calls"][0]  # type: ignore[index]
+    assert replayed_tc["extra_content"] == {"google": {"thought_signature": "sig-xyz-123"}}
+    _ = ai_reply

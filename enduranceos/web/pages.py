@@ -678,6 +678,7 @@ def settings_ai(
     user_id: UserId,
     provider: str = Form("none"),
     model: str = Form(""),
+    thinking: str = Form(""),
     base_url: str = Form(""),
     api_key: str = Form(""),
 ) -> Response:
@@ -688,11 +689,13 @@ def settings_ai(
             base_url = check_custom_url(base_url)
         except AIError as exc:
             return back("/settings", str(exc))
+    clean_thinking = thinking if thinking in ("minimal", "low", "medium", "high") else ""
     with db.session() as s:
         user = load_user(s, user_id)
-        user.ai_provider, user.ai_model, user.ai_base_url = (
+        user.ai_provider, user.ai_model, user.ai_thinking, user.ai_base_url = (
             provider,
             model.strip()[:100],
+            clean_thinking,
             base_url[:255],
         )
         if api_key.strip():

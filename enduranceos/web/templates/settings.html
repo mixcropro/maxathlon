@@ -25,7 +25,14 @@
   <div class="row">
   <label>Provider <select name="provider"><option value="none" {% if user.ai_provider == "none" %}selected{% endif %}>No AI</option>
     {% for pid, p in presets.items() %}<option value="{{ pid }}" {% if user.ai_provider == pid %}selected{% endif %}>{{ p.label }}</option>{% endfor %}</select></label>
-  <label>Model (blank = default) <input name="model" value="{{ user.ai_model }}" placeholder="e.g. gemini-flash-latest"></label>
+  <label>Model (blank = default) <input name="model" value="{{ user.ai_model }}" placeholder="e.g. gemini-3.5-flash-lite, gemini-4-hydrogen"></label>
+  <label>Thinking level <select name="thinking">
+    <option value="" {% if not user.ai_thinking %}selected{% endif %}>Default</option>
+    <option value="minimal" {% if user.ai_thinking == "minimal" %}selected{% endif %}>Minimal (fastest)</option>
+    <option value="low" {% if user.ai_thinking == "low" %}selected{% endif %}>Low</option>
+    <option value="medium" {% if user.ai_thinking == "medium" %}selected{% endif %}>Medium</option>
+    <option value="high" {% if user.ai_thinking == "high" %}selected{% endif %}>High (deepest)</option>
+  </select></label>
   <label>API key ({{ "saved" if has.ai else "not set" }}) <input name="api_key" type="password" autocomplete="off"></label>
   <label>Custom URL (only for "Other") <input name="base_url" value="{{ user.ai_base_url }}" placeholder="https://..."></label>
   </div>
