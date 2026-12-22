@@ -470,10 +470,16 @@ def messages_today(s: Session, user_id: int, today: date) -> int:
 
 
 def ai_reply(s: Session, user: User, text: str, today: date) -> str:
-    if messages_today(s, user.id, today) >= DAILY_LIMIT:
-        return "Daily AI message limit reached. The guided coach still works: " + guided_reply(
-            s, user, text, today
+    def _save_fallback(reason: str) -> str:
+        answer = (
+            f"[AI unavailable: {reason}]\n\nOffline coach:\n{guided_reply(s, user, text, today)}"
         )
+        s.add(ChatMessage(user_id=user.id, role="assistant", content=answer[:8000]))
+        return answer
+
+    if messages_today(s, user.id, today) >= DAILY_LIMIT:
+        s.add(ChatMessage(user_id=user.id, role="user", content=text[:4000]))
+        return _save_fallback("Daily AI message limit reached")
     history = list(
         s.scalars(
             select(ChatMessage)
@@ -494,7 +500,7 @@ def ai_reply(s: Session, user: User, text: str, today: date) -> str:
             user.ai_base_url,
         )
     except AIError as exc:
-        return f"{exc}. Meanwhile, the guided coach: " + guided_reply(s, user, text, today)
+        return _save_fallback(str(exc))
     try:
         for _ in range(MAX_TOOL_ROUNDS):
             reply = provider.chat(
@@ -530,9 +536,11 @@ def ai_reply(s: Session, user: User, text: str, today: date) -> str:
                         "content": json.dumps(result, default=str)[:12000],
                     }
                 )
-        return "That needed too many steps; please ask a more specific question."
+        return _save_fallback(
+            "That needed too many tool steps; please ask a more specific question"
+        )
     except AIError as exc:
-        return f"{exc}. Guided coach: " + guided_reply(s, user, text, today)
+        return _save_fallback(str(exc))
     finally:
         provider.close()
 

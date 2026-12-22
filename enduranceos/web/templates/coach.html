@@ -6,7 +6,6 @@
 {% for m in history %}<div class="msg {{ m.role }}">{{ m.content }}</div>{% else %}<p class="muted">Ask anything about your training, recovery, strength, nutrition or race.</p>{% endfor %}
 <span id="latest"></span>
 </div>
-<script>const c = document.getElementById("chat-history"); if (c) c.scrollTop = c.scrollHeight;</script>
 <form method="post" action="/coach" class="card stack">
   <div class="chips">{% for q in questions %}<button type="submit" name="message" value="{{ q }}">{{ q }}</button>{% endfor %}</div>
   <label>Your question <textarea name="message" rows="2" placeholder="e.g. I only have 40 minutes today, what should I do?"></textarea></label>

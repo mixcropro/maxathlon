@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ c.title }}</h1>
-<p class="muted">{{ w.local_date.strftime("%A %d %B") }}{% if w.start_time %} &middot; {{ w.start_time.strftime("%H:%M") }}{% endif %} &middot; {{ c.duration_s|minutes }} &middot; {{ w.sport }}
+<p class="muted">{{ w.local_date.strftime("%A %d %B") }}{% if w.start_time %} &middot; {{ w.start_time.strftime("%H:%M") }}{% endif %} &middot; {{ c.duration_s|minutes }}{% if c.distance_m %} &middot; {{ (c.distance_m / 1000)|round(2) }} km{% endif %} &middot; {{ w.sport }}
   {% if w.key %}<span class="tag key">key session</span>{% endif %} <span class="tag">{{ w.status }}</span></p>
 
 {% for r, e in suggestions %}
@@ -43,7 +43,7 @@
 {% if steps %}
 <section class="card"><h2>Structure</h2>
 <table><tr><th>Step</th><th>Time</th><th>Target</th><th>How</th></tr>
-{% for st in steps %}<tr><td>{{ st.kind }}{% if st.repeat > 1 %} &times;{{ st.repeat }}{% endif %}</td><td>{{ st.duration_s|minutes if st.duration_s >= 60 else st.duration_s ~ " s" }}</td>
+{% for st in steps %}<tr><td>{{ st.kind }}{% if st.repeat > 1 %} &times;{{ st.repeat }}{% endif %}</td><td>{% if st.duration_s and st.duration_s >= 60 %}{{ st.duration_s|minutes }}{% elif st.duration_s %}{{ st.duration_s }} s{% else %}&mdash;{% endif %}</td>
 <td>{{ st.target_text }}{% if st.fallback_used %}<div class="provenance">{{ st.note or "fallback target" }}</div>{% endif %}</td><td class="small">{{ st.instruction }}</td></tr>{% endfor %}
 </table></section>
 {% endif %}

@@ -44,6 +44,15 @@
     <label>Title (optional) <input name="title" maxlength="80"></label>
     {% if routines %}<label>Strength routine <select name="routine_id"><option value="">next in my rotation</option>{% for r in routines %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>{% endif %}
   </div>
+  <details>
+    <summary class="small muted">Customise target, distance &amp; workout blocks (optional — leave blank for coach defaults)</summary>
+    <div class="row">
+      <label>Target (HR / pace / watts / RPE) <input name="target" maxlength="120" placeholder="e.g. 140-150 bpm or 220 W or Z3"></label>
+      <label>Distance (km, e.g. 2.2 for swim) <input name="distance_km" type="number" min="0" max="500" step="0.1"></label>
+    </div>
+    <label>Workout blocks / steps (one per line) <textarea name="blocks" rows="3" maxlength="2000" placeholder="Warmup: 200m easy&#10;Main: 5x100m CSS (15s rest)&#10;Cooldown: 200m easy"></textarea></label>
+    <label>Notes / equipment <input name="notes" maxlength="500" placeholder="e.g. paddles + pull buoy; keep cadence smooth"></label>
+  </details>
   <div class="actions"><button>Add</button></div>
   <p class="small muted">The coach builds the session's structure and targets, then checks your week (recovery day, hard-session spacing, strength vs key runs).</p>
 </form></section>

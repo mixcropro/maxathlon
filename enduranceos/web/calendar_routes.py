@@ -142,9 +142,21 @@ def add(
     start_time: str = Form(""),
     title: str = Form(""),
     routine_id: str = Form(""),
+    target: str = Form(""),
+    distance_km: str = Form(""),
+    blocks: str = Form(""),
+    notes: str = Form(""),
 ) -> Response:
     if sport not in ADDABLE_KINDS or kind not in ADDABLE_KINDS[sport] or not 10 <= minutes <= 480:
         return back(f"/day/{day}", "Choose a sport, type and 10-480 minutes.")
+    dist_m: int | None = None
+    if distance_km.strip():
+        try:
+            km = float(distance_km.replace(",", "."))
+            if 0 < km <= 500:
+                dist_m = round(km * 1000)
+        except ValueError:
+            pass
     with db.session() as s:
         user = load_user(s, user_id)
         when = time.fromisoformat(start_time) if start_time else None
@@ -158,6 +170,10 @@ def add(
             start_time=when,
             title=title.strip()[:80],
             routine_id=int(routine_id) if routine_id.isdigit() else None,
+            target=target.strip()[:120],
+            distance_m=dist_m,
+            blocks=blocks.strip()[:2000],
+            notes=notes.strip()[:500],
         )
         msg = "Session added." + (
             " Coach check: " + " ".join(warnings) if warnings else " The week looks good."

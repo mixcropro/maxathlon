@@ -60,21 +60,4 @@
   <div class="row"><label>Session effort (RPE 1-10, optional) <input name="rpe" type="number" min="1" max="10"></label></div>
   <div class="actions"><button>Save session</button><a class="btn secondary-btn" href="/strength">Cancel</a></div>
 </form>
-<script>
-document.querySelectorAll('.compact-in').forEach(inp => {
-  inp.addEventListener('input', () => {
-    const j = inp.dataset.row, kind = inp.dataset.kind;
-    const prefix = kind === 'reps' ? `r${j}_` : `w${j}_`;
-    const parts = inp.value.split('/').map(s => s.trim()).filter(Boolean);
-    const fields = [...document.querySelectorAll(`input[name^="${prefix}"]`)];
-    fields.forEach((f, idx) => {
-      if (idx >= (parts.length === 1 && kind === 'reps' ? Number(document.querySelector(`input[name="target_sets${j}"]`).value || 1) : parts.length)) {
-        if (kind === 'reps') f.value = '';
-        return;
-      }
-      f.value = parts[idx] ?? parts[parts.length - 1] ?? '';
-    });
-  });
-});
-</script>
 {% endblock %}

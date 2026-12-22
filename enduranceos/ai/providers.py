@@ -171,7 +171,21 @@ class Provider:
         if resp.status_code == 429:
             raise AIError("AI provider rate limit or quota reached; try again later")
         if resp.status_code >= 400:
-            raise AIError(f"AI provider error ({resp.status_code})")
+            detail = ""
+            try:
+                err = resp.json()
+                msg = (
+                    err[0].get("error", {}).get("message")
+                    if isinstance(err, list) and err
+                    else err.get("error", {}).get("message")
+                    if isinstance(err, dict)
+                    else ""
+                )
+                if isinstance(msg, str) and msg.strip():
+                    detail = f": {msg.strip()[:160]}"
+            except ValueError:
+                pass
+            raise AIError(f"AI provider error ({resp.status_code}){detail}")
         result: dict[str, Any] = resp.json()
         return result
 

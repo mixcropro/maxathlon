@@ -354,6 +354,19 @@ def render_targets(s: Session, user_id: int, content: dict[str, Any]) -> list[di
     values = data.anchors(s, user_id).targets(sport)
     out = []
     for st in content.get("steps", []):
+        if "target" not in st:
+            out.append(
+                {
+                    "kind": st.get("kind", "Block"),
+                    "repeat": st.get("repeat", 1),
+                    "duration_s": st.get("duration_s", 0),
+                    "target_text": st.get("custom_target", ""),
+                    "fallback_used": False,
+                    "note": "",
+                    "instruction": st.get("instruction", ""),
+                }
+            )
+            continue
         step = Step(
             st["kind"], st["duration_s"], st["instruction"], Target(**st["target"]), st["repeat"]
         )
@@ -587,6 +600,10 @@ def add_workout(
     start_time: time | None = None,
     title: str = "",
     routine_id: int | None = None,
+    target: str = "",
+    distance_m: int | None = None,
+    blocks: str = "",
+    notes: str = "",
 ) -> tuple[Workout, list[str]]:
     """You add a session. The coach builds its structure from the library and checks the week.
 
@@ -637,10 +654,12 @@ def add_workout(
     else:
         tpl = select_template(load_workout_library(), sport, kind, level, minutes * 60)
         scaled = scale(tpl, minutes * 60) if tpl else None
-        if scaled:
+        if scaled and not (blocks.strip() or target.strip()):
             session = replace(
                 session, duration_s=scaled.duration_s, title=title or scaled.template.title
             )
+        elif tpl and not title:
+            session = replace(session, title=tpl.title)
         pw = PlannedWorkout(
             session,
             workout=scaled,
@@ -649,6 +668,33 @@ def add_workout(
     plan = active_plan(s, user.id)
     w = _persist(s, user.id, plan.id if plan else None, pw, ["ATHLETE_ADDED_SESSION"])
     w.source = "manual"
+    if any((target.strip(), distance_m, blocks.strip(), notes.strip())):
+        wv = s.scalars(
+            select(WorkoutVersion).where(
+                WorkoutVersion.workout_id == w.id,
+                WorkoutVersion.version == w.current_version,
+            )
+        ).one()
+        updated = dict(wv.content)
+        if notes.strip():
+            updated["stimulus"] = notes.strip()[:500]
+        if distance_m is not None and distance_m > 0:
+            updated["distance_m"] = distance_m
+        if target.strip() and not blocks.strip():
+            updated["note"] = f"Target: {target.strip()[:120]}"
+        if blocks.strip():
+            lines = [ln.strip() for ln in blocks.splitlines() if ln.strip()][:20]
+            updated["steps"] = [
+                {
+                    "kind": f"Block {i + 1}",
+                    "repeat": 1,
+                    "duration_s": 0,
+                    "custom_target": target.strip()[:120],
+                    "instruction": ln[:240],
+                }
+                for i, ln in enumerate(lines)
+            ]
+        wv.content = updated
     s.add(AuditEvent(user_id=user.id, action="workout.added", subject=f"workout:{w.id}"))
     s.flush()
     return w, week_check(s, user, day)
