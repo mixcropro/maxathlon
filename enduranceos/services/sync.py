@@ -122,14 +122,21 @@ def _upsert_wellness(
             setattr(row, k, v)
 
 
-def sync_garmin(s: Session, user: User, today: date | None = None) -> SyncResult:
+def sync_garmin(
+    s: Session, user: User, today: date | None = None, *, lookback_days: int | None = None
+) -> SyncResult:
     result = SyncResult()
     key = security.decrypt(user.garmin_key_encrypted)
     if not key:
         return result
     today = today or utc_today()
     first = user.last_sync_at is None
-    start = today - timedelta(days=FIRST_SYNC_DAYS if first else SYNC_LOOKBACK_DAYS)
+    days_back = (
+        max(1, min(FIRST_SYNC_DAYS, lookback_days))
+        if lookback_days is not None
+        else (FIRST_SYNC_DAYS if first else SYNC_LOOKBACK_DAYS)
+    )
+    start = today - timedelta(days=days_back)
     cached = None
     token_raw = security.decrypt(user.garmin_token_encrypted)
     if token_raw and "|" in token_raw:
@@ -185,15 +192,20 @@ def sync_garmin(s: Session, user: User, today: date | None = None) -> SyncResult
     return result
 
 
-def sync_intervals(s: Session, user: User, today: date | None = None) -> SyncResult:
+def sync_intervals(
+    s: Session, user: User, today: date | None = None, *, lookback_days: int | None = None
+) -> SyncResult:
     result = SyncResult()
     key = security.decrypt(user.intervals_key_encrypted)
     if not key:
         return result
     today = today or utc_today()
-    start = today - timedelta(
-        days=FIRST_SYNC_DAYS if user.last_sync_at is None else SYNC_LOOKBACK_DAYS
+    days_back = (
+        max(1, min(FIRST_SYNC_DAYS, lookback_days))
+        if lookback_days is not None
+        else (FIRST_SYNC_DAYS if user.last_sync_at is None else SYNC_LOOKBACK_DAYS)
     )
+    start = today - timedelta(days=days_back)
     client = intervals.IntervalsClient(key)
     try:
         for raw in client.activities(start, today):
@@ -232,10 +244,10 @@ def sync_intervals(s: Session, user: User, today: date | None = None) -> SyncRes
     return result
 
 
-def sync_user(s: Session, user: User) -> SyncResult:
+def sync_user(s: Session, user: User, *, lookback_days: int | None = None) -> SyncResult:
     total = SyncResult()
     for fn in (sync_garmin, sync_intervals):
-        r = fn(s, user)
+        r = fn(s, user, lookback_days=lookback_days)
         total.activities_new += r.activities_new
         total.activities_linked += r.activities_linked
         total.wellness_days += r.wellness_days

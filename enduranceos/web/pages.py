@@ -730,12 +730,13 @@ def settings_connections(
 
 
 @router.post("/sync")
-def sync_now(user_id: UserId) -> Response:
+def sync_now(user_id: UserId, days: int = Form(0)) -> Response:
+    lookback = 30 if days == 30 else None
     with db.session() as s:
         user = load_user(s, user_id)
         if sync.recently_synced(user):
             return back("/settings", "Synced moments ago; try again in a couple of minutes.")
-        result = sync.sync_user(s, user)
+        result = sync.sync_user(s, user, lookback_days=lookback)
     return back("/settings", f"Sync finished: {result.text()}")
 
 

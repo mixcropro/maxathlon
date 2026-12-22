@@ -12,7 +12,10 @@
   {% if has.garmin %}<button name="remove" value="garmin" class="secondary">Disconnect Garmin</button>{% endif %}
   {% if has.intervals %}<button name="remove" value="intervals" class="secondary">Disconnect Intervals.icu</button>{% endif %}</div>
 </form>
-<form method="post" action="/sync" class="actions"><button class="secondary">Sync now</button></form>
+<form method="post" action="/sync" class="actions">
+  <button class="secondary">Sync now</button>
+  <button class="secondary" name="days" value="30">Re-sync last 30 days</button>
+</form>
 <p class="small muted">Automatic sync runs on a schedule and whenever you open the app (if the last sync is over 30 minutes old). Last: {{ user.last_sync_at.strftime("%d %b %H:%M") if user.last_sync_at else "never" }} {{ user.last_sync_status }}</p>
 </section>
 

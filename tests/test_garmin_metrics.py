@@ -127,3 +127,23 @@ def test_day_page_renders_garmin_metrics(
     assert "340 kcal" in week_page
     assert "Load 55" in week_page
     assert "Strength" in week_page
+
+
+def test_settings_30_day_resync_uses_30_day_window(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    signup(client)
+    client.post("/onboarding", data=_profile_form())
+    seen: list[int] = []
+    monkeypatch.setattr(
+        GarminClient, "activities", lambda self, s, e, limit=100: seen.append((e - s).days) or []
+    )
+    monkeypatch.setattr(GarminClient, "hrv", lambda self, s, e: [])
+    monkeypatch.setattr(GarminClient, "sleep", lambda self, s, e: [])
+    monkeypatch.setattr(GarminClient, "daily_summaries", lambda self, s, e: [])
+    with db.session() as s:
+        u = s.query(db.User).one()
+        u.garmin_key_encrypted = security.encrypt("fake-garmin-key")
+    resp = client.post("/sync", data={"days": "30"})
+    assert resp.status_code == 200
+    assert seen == [30]
