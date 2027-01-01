@@ -16,7 +16,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from enduranceos import db
+from maxathlon import db
 
 PAGES = [
     "/calendar?view=week",
@@ -40,7 +40,7 @@ PAGES = [
 def client(monkeypatch: pytest.MonkeyPatch, tmp_path: object) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     # Browsers send Origin on form posts; the app rejects state-changing requests without it.
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
@@ -49,7 +49,7 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: object) -> Iterator[TestCl
 
 def signup(c: TestClient, email: str = "me@example.com") -> None:
     """Register and confirm the email via the link in the (console) verification email."""
-    from enduranceos.services.email import OUTBOX
+    from maxathlon.services.email import OUTBOX
 
     OUTBOX.clear()
     r = c.post(
@@ -100,7 +100,9 @@ def onboard(c: TestClient) -> None:
     assert c.post("/plan/choose", data={"choice": "coach"}).status_code == 200
 
 
-def test_full_flow_without_ai(client: TestClient) -> None:
+def test_full_flow_without_ai(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monday = date.today() - timedelta(days=date.today().weekday())
+    monkeypatch.setattr("maxathlon.services.sync.now_local_date", lambda _user: monday)
     onboard(client)
     for path in PAGES:
         assert client.get(path).status_code == 200, path
@@ -142,7 +144,7 @@ def _jwt(exp: float) -> str:
 
 
 def test_garmin_sync_feeds_readiness(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    from enduranceos.integrations import garmin
+    from maxathlon.integrations import garmin
 
     today = date.today()
     days = [today - timedelta(days=i) for i in range(40)]
@@ -232,7 +234,7 @@ def test_garmin_sync_feeds_readiness(client: TestClient, monkeypatch: pytest.Mon
 def test_ai_coach_uses_tools_and_cannot_apply_changes(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from enduranceos.ai import providers
+    from maxathlon.ai import providers
 
     calls: list[dict[str, object]] = []
 
@@ -270,7 +272,7 @@ def test_ai_coach_uses_tools_and_cannot_apply_changes(
 
     real = providers.Provider
     monkeypatch.setattr(
-        "enduranceos.ai.coach.Provider",
+        "maxathlon.ai.coach.Provider",
         lambda *a, **k: real(*a, **k, transport=httpx.MockTransport(handler)),
     )
     onboard(client)
@@ -288,15 +290,15 @@ def test_account_export_lockout_signout_and_delete(client: TestClient) -> None:
     export = client.get("/account/export")
     assert export.status_code == 200
     body = export.json()
-    assert body["format"] == "enduranceos-export-v1" and body["workouts"]
+    assert body["format"] == "maxathlon-export-v1" and body["workouts"]
     assert "password_hash" not in json.dumps(body) and "garmin_key_encrypted" not in json.dumps(
         body
     )
 
     # sign out everywhere invalidates the current cookie
-    old_cookie = client.cookies.get("eos_session")
+    old_cookie = client.cookies.get("maxathlon_session")
     client.post("/account/signout-all")
-    client.cookies.set("eos_session", old_cookie or "")
+    client.cookies.set("maxathlon_session", old_cookie or "")
     assert client.get("/", follow_redirects=False).status_code == 303
 
     # lockout after repeated wrong passwords
@@ -347,7 +349,7 @@ def test_unverified_user_cannot_use_the_app(client: TestClient) -> None:
 
 
 def test_password_reset_and_no_account_enumeration(client: TestClient) -> None:
-    from enduranceos.services.email import OUTBOX
+    from maxathlon.services.email import OUTBOX
 
     signup(client)
     OUTBOX.clear()
@@ -431,7 +433,7 @@ def _profile_form(**extra: object) -> dict[str, object]:
 
 
 def _week_kinds(client: TestClient) -> list[str]:
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         return [w.kind for w in s.query(Workout).all()]
@@ -453,7 +455,7 @@ def test_current_knee_pain_pauses_running(client: TestClient) -> None:
     signup(client)
     client.post("/onboarding", data=_profile_form(current_pain_areas=["knee"]))
     client.post("/plan/choose", data={"choice": "coach"})
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         sports = {w.sport for w in s.query(Workout).all()}
@@ -479,7 +481,7 @@ def test_field_test_updates_zones_and_known_lift_sets_start_load(client: TestCli
     assert "FTP set to 266 W" in done
     assert "Bike power (FTP 266 W)" in client.get("/progress").text
     # strength: a known 5RM gives a starting load instead of "start light"
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         gym = [w.id for w in s.query(Workout).filter(Workout.sport == "strength").all()]
@@ -495,7 +497,7 @@ def test_gym_session_marked_done_counts_with_rpe(client: TestClient) -> None:
     client.post(
         "/workout/add", data={"day": day, "sport": "strength", "kind": "strength", "minutes": "50"}
     )
-    from enduranceos.db import Activity, Workout
+    from maxathlon.db import Activity, Workout
 
     with db.session() as s:
         wid = s.query(Workout).filter(Workout.sport == "strength").one().id

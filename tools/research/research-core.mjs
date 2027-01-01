@@ -8,7 +8,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EnduranceOS-research/0.1";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Maxathlon-research/0.1";
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_DOWNLOAD_BYTES = 3 * 1024 * 1024;
 export const MAX_OUTPUT_CHARS = 40_000;

@@ -2,11 +2,11 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from enduranceos.content.loader import load_workout_library
-from enduranceos.domain.activity import Sport
-from enduranceos.domain.adapt import AdaptationInput, Trigger, WorkoutRef, adapt
-from enduranceos.domain.plan.arbitrate import arbitrate_week
-from enduranceos.domain.readiness import (
+from maxathlon.content.loader import load_workout_library
+from maxathlon.domain.activity import Sport
+from maxathlon.domain.adapt import AdaptationInput, Trigger, WorkoutRef, adapt
+from maxathlon.domain.plan.arbitrate import arbitrate_week
+from maxathlon.domain.readiness import (
     CheckIn,
     LoadContext,
     PainQuality,
@@ -15,7 +15,7 @@ from enduranceos.domain.readiness import (
     WellnessSeries,
     assess_readiness,
 )
-from enduranceos.domain.recommendation import (
+from maxathlon.domain.recommendation import (
     Change,
     Decision,
     InvalidTransition,
@@ -30,9 +30,9 @@ from enduranceos.domain.recommendation import (
     transition,
     validate_recommendation,
 )
-from enduranceos.domain.schedule import PlannedSession, PlanSource, SessionKind, StrengthDemand
-from enduranceos.domain.strength.catalog import Level as Demand
-from enduranceos.fixtures.personas import hybrid_owner_like
+from maxathlon.domain.schedule import PlannedSession, PlanSource, SessionKind, StrengthDemand
+from maxathlon.domain.strength.catalog import Level as Demand
+from maxathlon.fixtures.personas import hybrid_owner_like
 
 LIB = load_workout_library()
 PROFILE = hybrid_owner_like()

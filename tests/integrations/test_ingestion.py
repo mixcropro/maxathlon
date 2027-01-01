@@ -6,26 +6,26 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos.content.loader import load_catalog
-from enduranceos.domain.activity import ActivitySummary, Sport
-from enduranceos.domain.dedupe import Fingerprint, Match, classify
-from enduranceos.domain.schedule import SessionKind
-from enduranceos.domain.strength.catalog import Level
-from enduranceos.fixtures.fit_writer import synthetic_fit
-from enduranceos.integrations.files import (
+from maxathlon.content.loader import load_catalog
+from maxathlon.domain.activity import ActivitySummary, Sport
+from maxathlon.domain.dedupe import Fingerprint, Match, classify
+from maxathlon.domain.schedule import SessionKind
+from maxathlon.domain.strength.catalog import Level
+from maxathlon.fixtures.fit_writer import synthetic_fit
+from maxathlon.integrations.files import (
     ImportRejected,
     parse_activity_file,
     parse_fit,
     sniff_format,
 )
-from enduranceos.integrations.intervals import (
+from maxathlon.integrations.intervals import (
     IntervalsClient,
     ProviderAuthError,
     RateLimited,
     map_activity,
     map_wellness,
 )
-from enduranceos.integrations.spreadsheet import (
+from maxathlon.integrations.spreadsheet import (
     import_plan_csv,
     import_strength_csv,
 )

@@ -4,20 +4,20 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos.content.loader import load_catalog, load_strength_templates
-from enduranceos.domain.activity import Sport
-from enduranceos.domain.schedule import Phase, PlannedSession, SessionKind, StrengthDemand
-from enduranceos.domain.strength.catalog import CatalogError, Level, Pattern, parse_catalog
-from enduranceos.domain.strength.interference import Priority, Severity, check_interference
-from enduranceos.domain.strength.progression import (
+from maxathlon.content.loader import load_catalog, load_strength_templates
+from maxathlon.domain.activity import Sport
+from maxathlon.domain.schedule import Phase, PlannedSession, SessionKind, StrengthDemand
+from maxathlon.domain.strength.catalog import CatalogError, Level, Pattern, parse_catalog
+from maxathlon.domain.strength.interference import Priority, Severity, check_interference
+from maxathlon.domain.strength.progression import (
     Action,
     Exposure,
     PerformedSet,
     Prescription,
     next_prescription,
 )
-from enduranceos.domain.strength.session import build_session
-from enduranceos.domain.strength.substitution import (
+from maxathlon.domain.strength.session import build_session
+from maxathlon.domain.strength.substitution import (
     SubstitutionContext,
     compatibility_reasons,
     find_substitutes,

@@ -1,5 +1,5 @@
 {
-  "name": "@enduranceos/research-tools",
+  "name": "@maxathlon/research-tools",
   "private": true,
   "type": "module",
   "description": "Coding-agent research tools (web search/fetch, PubMed). Dev tooling only, not app runtime.",

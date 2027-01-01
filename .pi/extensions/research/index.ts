@@ -1,4 +1,4 @@
-// Pi extension: research tools for building EnduranceOS (coding-agent tooling, not app runtime).
+// Pi extension: research tools for building Maxathlon (coding-agent tooling, not app runtime).
 // Auto-discovered from .pi/extensions/ once the project is trusted; reload with /reload.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";

@@ -5,9 +5,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos.domain.activity import ActivitySummary, Sport
-from enduranceos.domain.analytics import weekly_summaries
-from enduranceos.domain.load import (
+from maxathlon.domain.activity import ActivitySummary, Sport
+from maxathlon.domain.analytics import weekly_summaries
+from maxathlon.domain.load import (
     DayLoad,
     LoadModel,
     ThresholdAnchors,
@@ -20,7 +20,7 @@ from enduranceos.domain.load import (
     srpe_load,
     threshold_load,
 )
-from enduranceos.domain.provenance import Quality
+from maxathlon.domain.provenance import Quality
 
 D0 = date(2026, 11, 2)
 

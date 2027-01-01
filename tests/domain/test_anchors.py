@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos.domain.anchors import (
+from maxathlon.domain.anchors import (
     POWER_ZONES_7,
     Anchor,
     AnchorType,
@@ -17,8 +17,8 @@ from enduranceos.domain.anchors import (
     select_anchor,
     vdot_from_race,
 )
-from enduranceos.domain.provenance import Freshness, Provenance, ProvenanceKind
-from enduranceos.domain.units import format_pace_per_km, parse_duration
+from maxathlon.domain.provenance import Freshness, Provenance, ProvenanceKind
+from maxathlon.domain.units import format_pace_per_km, parse_duration
 
 TODAY = date(2026, 12, 7)
 

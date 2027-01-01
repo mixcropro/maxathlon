@@ -1,4 +1,4 @@
-# EnduranceOS: your triathlon, strength, recovery & nutrition coach
+# Maxathlon: your triathlon, strength, recovery & nutrition coach
 
 A complete coaching team in one app: endurance coach, strength coach, nutrition coach,
 recovery and race-preparation advisor. It plans your training, syncs your Garmin data
@@ -80,7 +80,7 @@ No database setup needed locally (SQLite file). Emails (verification, reset) are
 the terminal in development. Checks:
 
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run mypy enduranceos app.py && uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy maxathlon app.py && uv run pytest
 ```
 
 Reviews: `docs/COACHING_TEAM_REVIEW.md` (what each coaching specialist needs and what's built)
@@ -90,7 +90,7 @@ and `docs/SECURITY_REVIEW.md`.
 
 ```text
 app.py                      Vercel/uvicorn entrypoint
-enduranceos/
+maxathlon/
   domain/                   the coaching engine: pure, no I/O (readiness, plans, strength,
                             nutrition, race, load metrics, adaptations, recommendations)
   content/                  exercise catalog, strength templates, workout library, knowledge

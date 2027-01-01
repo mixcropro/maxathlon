@@ -14,21 +14,21 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from enduranceos import db
-from enduranceos.content.loader import load_catalog, load_strength_templates
-from enduranceos.db import Anchor, Workout
-from enduranceos.domain.cycle import cycle_status
-from enduranceos.domain.readiness import (
+from maxathlon import db
+from maxathlon.content.loader import load_catalog, load_strength_templates
+from maxathlon.db import Anchor, Workout
+from maxathlon.domain.cycle import cycle_status
+from maxathlon.domain.readiness import (
     CheckIn,
     LoadContext,
     ReadinessState,
     WellnessSeries,
     assess_readiness,
 )
-from enduranceos.domain.return_to_training import Feedback, Kind, next_stage, stages_for
-from enduranceos.domain.strength.session import build_session
-from enduranceos.domain.strength.substitution import SubstitutionContext
-from enduranceos.fixtures.fit_writer import synthetic_fit
+from maxathlon.domain.return_to_training import Feedback, Kind, next_stage, stages_for
+from maxathlon.domain.strength.session import build_session
+from maxathlon.domain.strength.substitution import SubstitutionContext
+from maxathlon.fixtures.fit_writer import synthetic_fit
 
 TODAY = date.today()
 GYM = frozenset(
@@ -52,14 +52,14 @@ GYM = frozenset(
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
     db.reset_for_tests("sqlite://")
 
 
 def ready(c: TestClient, **profile: object) -> None:
-    from enduranceos.services.email import OUTBOX
+    from maxathlon.services.email import OUTBOX
 
     OUTBOX.clear()
     c.post(
@@ -114,7 +114,7 @@ def sessions_on(day: date) -> list[Workout]:
 
 
 def test_empty_profile_is_accepted_and_editable(client: TestClient) -> None:
-    from enduranceos.services.email import OUTBOX
+    from maxathlon.services.email import OUTBOX
 
     OUTBOX.clear()
     client.post(
@@ -255,7 +255,7 @@ def _zip(blob: bytes) -> bytes:
 def test_profile_filled_from_garmin_and_intervals_then_kept_up_to_date(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from enduranceos.integrations import garmin, intervals
+    from maxathlon.integrations import garmin, intervals
 
     ride_start = datetime.combine(TODAY - timedelta(days=3), datetime.min.time(), tzinfo=UTC)
     fit = synthetic_fit(ride_start, sport="cycling", seconds=1800, power=[300] * 1800)
@@ -380,3 +380,99 @@ def test_profile_filled_from_garmin_and_intervals_then_kept_up_to_date(
         assert ftp is not None and ftp.value == 285  # 0.95 x 300 W from the ride file beats 250
     profile = client.get("/onboarding").text
     assert 'value="1988"' in profile and 'value="74.6"' in profile
+
+
+def test_combined_fixes(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from zoneinfo import ZoneInfo
+
+    from maxathlon import security
+    from maxathlon.ai import coach
+    from maxathlon.db import ChatMessage, User
+    from maxathlon.integrations import garmin
+    from maxathlon.services import email, plan, profile, profile_sources, sync
+
+    # 1. injury_history_areas propagates in to_athlete()
+    pf = profile.ProfileForm(injury_history_areas=["ankle_achilles"])
+    assert profile.to_athlete(1, pf).injury_history_areas == frozenset({"ankle_achilles"})
+
+    # 2. Postgres vs SQLite additive DDL
+    assert db._timestamp_ddl("postgresql") == "TIMESTAMP WITH TIME ZONE"
+    assert db._timestamp_ddl("sqlite") == "DATETIME"
+
+    # 3. Email delivery error on /register returns friendly 400 instead of 500
+    def fail_send(_mail: object) -> None:
+        raise email.EmailDeliveryError("Could not send email; check email configuration.")
+
+    with monkeypatch.context() as mp:
+        mp.setattr("maxathlon.services.account.send", fail_send)
+        r = client.post(
+            "/register",
+            data={
+                "email": "fail@example.com",
+                "password": "supersecret123",
+                "consent": "yes",
+                "adult": "yes",
+            },
+        )
+        assert r.status_code == 400 and "Could not send email" in r.text
+
+    ready(client)
+
+    # 4. messages_today respects athlete IANA timezone
+    with db.session() as s:
+        u = s.query(User).filter(User.email == "me@example.com").one()
+        tz = ZoneInfo("Pacific/Auckland")
+        now_local = datetime.now(tz)
+        s.add(
+            ChatMessage(
+                user_id=u.id, role="user", content="hi", created_at=now_local.astimezone(UTC)
+            )
+        )
+        s.flush()
+        assert coach.messages_today(s, u.id, now_local.date(), "Pacific/Auckland") >= 1
+
+    # 5. profile_sources reuses cached Garmin token; dashboard sync skips FIT downloads
+    token_hits = fit_calls = 0
+    payload = (
+        base64.urlsafe_b64encode(json.dumps({"exp": int(time.time()) + 7200}).encode())
+        .decode()
+        .rstrip("=")
+    )
+    cached_jwt = f"a.{payload}.c"
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        nonlocal token_hits, fit_calls
+        if "token" in req.url.path:
+            token_hits += 1
+        if "/download-service/" in req.url.path:
+            fit_calls += 1
+        return httpx.Response(200, json={})
+
+    real_g = garmin.GarminClient
+    monkeypatch.setattr(
+        garmin,
+        "GarminClient",
+        lambda key, cached_token=None: real_g(
+            key, cached_token=cached_token, transport=httpx.MockTransport(handler)
+        ),
+    )
+    client.post("/settings/connections", data={"garmin_key": "g"})
+    with db.session() as s:
+        u = s.query(User).filter(User.email == "me@example.com").one()
+        u.garmin_token_encrypted = security.encrypt(f"{cached_jwt}|{time.time() + 7200}")
+        profile_sources.refresh(s, u, TODAY)
+        sync.sync_user(s, u, include_files=False)
+        ws = s.query(Workout).all()
+        assert len(plan.current_contents(s, ws)) == len(ws)
+    assert token_hits == 0 and fit_calls == 0
+
+    # 6. Invalid form/path inputs redirect instead of 500
+    assert client.get("/day/bad-date", follow_redirects=False).status_code == 303
+    assert (
+        client.post("/onboarding", data={"event_date": "bad"}, follow_redirects=False).status_code
+        == 303
+    )
+    assert (
+        client.post("/workout/1/adapt", data={"trigger": "bad"}, follow_redirects=False).status_code
+        == 303
+    )

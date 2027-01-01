@@ -3,31 +3,31 @@ from itertools import pairwise
 
 import pytest
 
-from enduranceos.content.loader import (
+from maxathlon.content.loader import (
     load_catalog,
     load_strength_templates,
     load_workout_library,
 )
-from enduranceos.domain.activity import Sport
-from enduranceos.domain.athlete import GoalType, Level
-from enduranceos.domain.plan.builder import build_week
-from enduranceos.domain.plan.periodization import periodize
-from enduranceos.domain.plan.validators import ValidationContext, hard, validate_week
-from enduranceos.domain.plan.workouts import (
+from maxathlon.domain.activity import Sport
+from maxathlon.domain.athlete import GoalType, Level
+from maxathlon.domain.plan.builder import build_week
+from maxathlon.domain.plan.periodization import periodize
+from maxathlon.domain.plan.validators import ValidationContext, hard, validate_week
+from maxathlon.domain.plan.workouts import (
     AnchorValues,
     resolve_target,
     scale,
     select_template,
 )
-from enduranceos.domain.schedule import (
+from maxathlon.domain.schedule import (
     Phase,
     PlannedSession,
     PlanSource,
     SessionKind,
     StrengthDemand,
 )
-from enduranceos.domain.strength.catalog import Level as Demand
-from enduranceos.fixtures.personas import beginner_sprint, hybrid_owner_like
+from maxathlon.domain.strength.catalog import Level as Demand
+from maxathlon.fixtures.personas import beginner_sprint, hybrid_owner_like
 
 LIB = load_workout_library()
 CAT = load_catalog()

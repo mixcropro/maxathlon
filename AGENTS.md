@@ -1,4 +1,4 @@
-# AGENTS.md — EnduranceOS Repository Contract
+# AGENTS.md — Maxathlon Repository Contract
 
 These instructions are binding for Pi and every coding agent working in this repository.
 
@@ -91,7 +91,7 @@ Before declaring completion, run (see ADR-0002 for the current single-app layout
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy enduranceos app.py
+uv run mypy maxathlon app.py
 uv run pytest
 ```
 

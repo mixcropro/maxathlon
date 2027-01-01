@@ -7,8 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from enduranceos import db
-from enduranceos.ai.providers import Provider
+from maxathlon import db
+from maxathlon.ai.providers import Provider
 from tests.test_app import _profile_form, signup
 
 
@@ -16,7 +16,7 @@ from tests.test_app import _profile_form, signup
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
     db.reset_for_tests("sqlite://")
@@ -43,7 +43,7 @@ def test_ai_error_shows_reason_and_falls_back_to_offline_coach(
             request=req,
             json={"error": {"message": "models/bad-model-name is not found"}},
         )
-        from enduranceos.ai.providers import AIError
+        from maxathlon.ai.providers import AIError
 
         raise AIError(f"AI provider error ({resp.status_code}): {resp.json()['error']['message']}")
 
@@ -75,7 +75,7 @@ def test_custom_session_builder_for_any_sport(client: TestClient) -> None:
         },
     )
     assert resp.status_code == 200
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         wid = s.query(Workout).order_by(Workout.id.desc()).first().id  # type: ignore[union-attr]
@@ -111,8 +111,8 @@ def test_repeat_week_and_deload_week(client: TestClient) -> None:
     w2 = "2026-12-28"
     dresp = client.post("/week/deload", data={"start": w2})
     assert "1 planned sessions reduced" in dresp.text
-    from enduranceos.db import Workout
-    from enduranceos.services.plan import current_content
+    from maxathlon.db import Workout
+    from maxathlon.services.plan import current_content
 
     with db.session() as s:
         w = s.query(Workout).filter(Workout.local_date == date(2026, 12, 28)).one()
@@ -177,8 +177,8 @@ def test_gemini_thought_signature_preserved_and_thinking_level_sent(
             },
         )
 
-    from enduranceos.ai.coach import ai_reply
-    from enduranceos.ai.providers import Tool
+    from maxathlon.ai.coach import ai_reply
+    from maxathlon.ai.providers import Tool
 
     p = Provider(
         "gemini",
@@ -244,7 +244,7 @@ def test_week_sheet_builder_creates_edits_and_isolates(client: TestClient) -> No
     assert "0 updated, 2 added" in resp.text
     assert "Gym A" in resp.text and "MyWhoosh FTP" in resp.text
 
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         wid = s.query(Workout).filter(Workout.local_date == date(2026, 12, 22)).one().id

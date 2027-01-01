@@ -6,9 +6,9 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from enduranceos import db, security
-from enduranceos.integrations.intervals import IntervalsClient, map_wellness
-from enduranceos.services.sync import sync_intervals
+from maxathlon import db, security
+from maxathlon.integrations.intervals import IntervalsClient, map_wellness
+from maxathlon.services.sync import sync_intervals
 from tests.test_app import _profile_form, signup
 
 
@@ -16,7 +16,7 @@ from tests.test_app import _profile_form, signup
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
     db.reset_for_tests("sqlite://")
@@ -175,7 +175,7 @@ def test_intervals_planned_events_sync_and_respects_removal(
     assert "Ignore notes" not in day_page
 
     # Athlete removes the workout -> re-syncing must NOT re-add it
-    from enduranceos.db import Workout
+    from maxathlon.db import Workout
 
     with db.session() as s:
         w = s.query(Workout).filter(Workout.source == "intervals_icu").one()

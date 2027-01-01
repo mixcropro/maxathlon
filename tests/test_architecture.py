@@ -1,4 +1,4 @@
-"""Architecture guard: the coaching engine (enduranceos.domain) stays pure.
+"""Architecture guard: the coaching engine (maxathlon.domain) stays pure.
 
 It may not import the web layer, database, AI providers, integrations, or I/O libraries.
 This keeps the engine readable, testable, and usable without AI or network access.
@@ -7,9 +7,9 @@ This keeps the engine readable, testable, and usable without AI or network acces
 import ast
 from pathlib import Path
 
-import enduranceos
+import maxathlon
 
-DOMAIN = Path(enduranceos.__file__).parent / "domain"
+DOMAIN = Path(maxathlon.__file__).parent / "domain"
 FORBIDDEN = (
     "fastapi",
     "starlette",
@@ -19,11 +19,11 @@ FORBIDDEN = (
     "socket",
     "subprocess",
     "urllib",
-    "enduranceos.web",
-    "enduranceos.db",
-    "enduranceos.ai",
-    "enduranceos.integrations",
-    "enduranceos.services",
+    "maxathlon.web",
+    "maxathlon.db",
+    "maxathlon.ai",
+    "maxathlon.integrations",
+    "maxathlon.services",
 )
 
 

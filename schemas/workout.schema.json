@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://enduranceos.example/schemas/workout.schema.json",
+  "$id": "https://maxathlon.example/schemas/workout.schema.json",
   "title": "StructuredWorkoutTemplate",
   "type": "object",
   "additionalProperties": false,

@@ -1,7 +1,7 @@
 [project]
-name = "enduranceos"
+name = "maxathlon"
 version = "0.1.0"
-description = "EnduranceOS: an evidence-informed triathlon, strength, recovery and nutrition coach. Works without AI; optional bring-your-own-key AI coach."
+description = "Maxathlon: an evidence-informed triathlon, strength, recovery and nutrition coach. Works without AI; optional bring-your-own-key AI coach."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165,<0.166",
@@ -54,14 +54,14 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "DTZ011", "E501"]
 # Text tables and user-facing sentences read better unwrapped.
-"enduranceos/domain/explain.py" = ["E501"]
-"enduranceos/ai/coach.py" = ["E501"]
+"maxathlon/domain/explain.py" = ["E501"]
+"maxathlon/ai/coach.py" = ["E501"]
 # Not secrets: an API path and a clearly-labelled development-only fallback.
-"enduranceos/integrations/garmin.py" = ["S105"]
-"enduranceos/security.py" = ["S105"]
+"maxathlon/integrations/garmin.py" = ["S105"]
+"maxathlon/security.py" = ["S105"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["enduranceos"]
+known-first-party = ["maxathlon"]
 
 [tool.mypy]
 python_version = "3.12"

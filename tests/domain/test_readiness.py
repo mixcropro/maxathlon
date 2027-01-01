@@ -3,8 +3,8 @@ from datetime import date, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos.domain.baselines import Observation, personal_baseline
-from enduranceos.domain.readiness import (
+from maxathlon.domain.baselines import Observation, personal_baseline
+from maxathlon.domain.readiness import (
     EMERGENCY_SYMPTOMS,
     CheckIn,
     Escalation,

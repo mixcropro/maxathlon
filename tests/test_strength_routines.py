@@ -9,17 +9,17 @@ from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
 
-from enduranceos import db
-from enduranceos.content.loader import load_catalog
-from enduranceos.domain.strength.catalog import Level
-from enduranceos.domain.strength.progression import (
+from maxathlon import db
+from maxathlon.content.loader import load_catalog
+from maxathlon.domain.strength.catalog import Level
+from maxathlon.domain.strength.progression import (
     Action,
     Exposure,
     PerformedSet,
     Prescription,
     next_prescription,
 )
-from enduranceos.domain.strength.routine import (
+from maxathlon.domain.strength.routine import (
     Region,
     Routine,
     RoutineError,
@@ -31,9 +31,9 @@ from enduranceos.domain.strength.routine import (
     to_template,
     with_exercises,
 )
-from enduranceos.domain.strength.session import build_session
-from enduranceos.domain.strength.substitution import SubstitutionContext
-from enduranceos.integrations.spreadsheet import import_strength_csv
+from maxathlon.domain.strength.session import build_session
+from maxathlon.domain.strength.substitution import SubstitutionContext
+from maxathlon.integrations.spreadsheet import import_strength_csv
 from tests.test_app import _profile_form, signup
 
 CAT = load_catalog()
@@ -76,7 +76,7 @@ def test_your_exercises_kept_but_pain_area_still_protected() -> None:
         (RoutineExercise("back_squat", rep_min=5, rep_max=8), RoutineExercise("leg_extension")),
     )
     tpl = to_template(r, CAT)
-    from enduranceos.domain.strength.routine import routine_context
+    from maxathlon.domain.strength.routine import routine_context
 
     # no equipment ticked, novice skill limit: your own choice is still used
     ctx = routine_context(tpl, CAT, SubstitutionContext(equipment=frozenset(), max_skill=1))
@@ -154,7 +154,7 @@ def test_sheet_history_with_dates() -> None:
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
     db.reset_for_tests("sqlite://")
@@ -169,7 +169,7 @@ SHEET = (
 
 
 def _routine_keys(c: TestClient) -> list[str]:
-    from enduranceos.db import Workout, WorkoutVersion
+    from maxathlon.db import Workout, WorkoutVersion
 
     with db.session() as s:
         rows = (
@@ -182,14 +182,18 @@ def _routine_keys(c: TestClient) -> list[str]:
         return [v.content.get("template_id", "") for _, v in rows]
 
 
-def test_import_creates_routines_plan_rotates_and_logging_progresses(client: TestClient) -> None:
+def test_import_creates_routines_plan_rotates_and_logging_progresses(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monday = date.today() - timedelta(days=date.today().weekday())
+    monkeypatch.setattr("maxathlon.services.sync.now_local_date", lambda _user: monday)
     signup(client)
     client.post("/onboarding", data=_profile_form(strength_sessions="5", priority="strength_first"))
     r = client.post("/strength/import", files={"file": ("s.csv", SHEET, "text/csv")})
     assert "Routines: Push, Pull, Legs" in r.text
     again = client.post("/strength/import", files={"file": ("s.csv", SHEET, "text/csv")})
     assert "Routines: Push, Pull, Legs" in again.text  # idempotent: updated, not duplicated
-    from enduranceos.db import StrengthRoutine
+    from maxathlon.db import StrengthRoutine
 
     with db.session() as s:
         assert s.query(StrengthRoutine).count() == 3
@@ -208,7 +212,7 @@ def test_import_creates_routines_plan_rotates_and_logging_progresses(client: Tes
     form = {
         "token": token,
         "routine_id": str(ids[0]),
-        "day": date.today().isoformat(),
+        "day": monday.isoformat(),
         "key0": "bench_press",
         "r0_0": "9",
         "w0_0": "60",
@@ -227,7 +231,7 @@ def test_other_users_routines_are_not_accessible(client: TestClient) -> None:
     signup(client)
     client.post("/onboarding", data=_profile_form())
     client.post("/strength/import", files={"file": ("s.csv", SHEET, "text/csv")})
-    from enduranceos.db import StrengthRoutine
+    from maxathlon.db import StrengthRoutine
 
     with db.session() as s:
         rid = s.query(StrengthRoutine).first().id  # type: ignore[union-attr]
@@ -261,10 +265,10 @@ def test_routine_editor_and_sessions_per_week(client: TestClient) -> None:
     assert "saved" in r.text
     assert "Full body" in client.get("/strength").text
     client.post("/strength/frequency", data={"per_week": "7"})
-    from enduranceos.services.profile import latest_profile
+    from maxathlon.services.profile import latest_profile
 
     with db.session() as s:
-        from enduranceos.db import User
+        from maxathlon.db import User
 
         uid = s.query(User).one().id
         assert latest_profile(s, uid).strength_sessions == 7  # type: ignore[union-attr]
@@ -285,7 +289,7 @@ def test_compact_reps_notation_and_exercise_note_persists(client: TestClient) ->
             "load0": "60",
         },
     )
-    from enduranceos.db import StrengthRoutine
+    from maxathlon.db import StrengthRoutine
 
     with db.session() as s:
         rid = s.query(StrengthRoutine).one().id

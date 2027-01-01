@@ -6,10 +6,10 @@ from datetime import date, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from enduranceos import db, security
-from enduranceos.domain.activity import Sport
-from enduranceos.integrations.garmin import GarminClient, map_activity
-from enduranceos.services.sync import sync_garmin
+from maxathlon import db, security
+from maxathlon.domain.activity import Sport
+from maxathlon.integrations.garmin import GarminClient, map_activity
+from maxathlon.services.sync import sync_garmin
 from tests.test_app import _profile_form, signup
 
 
@@ -17,7 +17,7 @@ from tests.test_app import _profile_form, signup
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_ENV", "test")
     db.reset_for_tests("sqlite://")
-    from enduranceos.web.app import create_app
+    from maxathlon.web.app import create_app
 
     yield TestClient(create_app(), headers={"origin": "http://testserver"})
     db.reset_for_tests("sqlite://")
@@ -173,7 +173,7 @@ def test_garmin_consumed_kcal_and_multi_long_days(
 
     nut = client.get("/nutrition").text
     assert "2580 kcal" in nut
-    from enduranceos.services.profile import latest_profile
+    from maxathlon.services.profile import latest_profile
 
     with db.session() as s:
         u = s.query(db.User).one()
