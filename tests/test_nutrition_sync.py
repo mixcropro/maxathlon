@@ -189,45 +189,43 @@ def test_intervals_planned_events_sync_and_respects_removal(
         )
 
 
-def test_personal_nutrition_webhook_ingests_and_isolates(client: TestClient) -> None:
-    import re
-
-    today = date.today().isoformat()
+def test_manual_nutrition_entry_merges_isolates_and_respects_ed_guard(client: TestClient) -> None:
+    today = date.today()
     signup(client)
     client.post("/onboarding", data=_profile_form())
-    resp = client.post("/settings/nutrition-token", data={"action": "create"})
-    m = re.search(r"copy now\): ([A-Za-z0-9_-]+)", resp.text)
-    assert m is not None
-    tok = m.group(1)
 
-    assert client.post("/api/nutrition", json={"kcal": 2000}).status_code == 401
-    assert (
-        client.post(
-            "/api/nutrition",
-            headers={"Authorization": "Bearer wrong"},
-            json={"kcal": 2000},
-        ).status_code
-        == 401
-    )
+    # Health Connect webhook and settings card are removed.
+    assert client.post("/api/nutrition", json={"kcal": 2000}).status_code == 404
+    assert "Health Connect" not in client.get("/settings").text
 
-    ok = client.post(
-        "/api/nutrition",
-        headers={"Authorization": f"Bearer {tok}"},
-        json={"day": today, "kcal": 2520, "carbs_g": 295, "protein_g": 168, "fat_g": 74},
+    # Garmin total kcal merges cleanly with manually entered macros.
+    with db.session() as s:
+        u = s.query(db.User).one()
+        s.add(db.WellnessDay(user_id=u.id, day=today, source="garmin", kcal_consumed=2300))
+    client.post(
+        "/nutrition/log",
+        data={"kcal": "", "carbs_g": "280", "protein_g": "165", "fat_g": "70"},
     )
-    assert ok.status_code == 200
     nut = client.get("/nutrition").text
     assert (
-        "2520 kcal" in nut and "295 g carbs" in nut and "168 g protein" in nut and "74 g fat" in nut
+        "2300 kcal" in nut and "280 g carbs" in nut and "165 g protein" in nut and "70 g fat" in nut
     )
-    assert "2520 kcal" in client.get(f"/day/{today}").text
+    assert "2300 kcal" in client.get(f"/day/{today.isoformat()}").text
 
-    client.post("/settings/nutrition-token", data={"action": "revoke"})
-    assert (
-        client.post(
-            "/api/nutrition",
-            headers={"Authorization": f"Bearer {tok}"},
-            json={"kcal": 2000},
-        ).status_code
-        == 401
-    )
+    # Clearing manual entry removes manual macros while preserving Garmin kcal.
+    client.post("/nutrition/log", data={"action": "clear"})
+    cleared = client.get("/nutrition").text
+    assert "2300 kcal" in cleared and "280 g carbs" not in cleared
+
+    # Cross-tenant isolation + eating-disorder flag hides form and blocks logging.
+    client.post("/logout")
+    signup(client, "other@example.com")
+    ed_form = _profile_form()
+    ed_form["medical"] = "eating_disorder"
+    client.post("/onboarding", data=ed_form)
+    other_nut = client.get("/nutrition").text
+    assert "2300 kcal" not in other_nut and "/nutrition/log" not in other_nut
+    client.post("/nutrition/log", data={"kcal": "1800"})
+    with db.session() as s:
+        other = s.query(db.User).filter(db.User.email == "other@example.com").one()
+        assert s.query(db.WellnessDay).filter(db.WellnessDay.user_id == other.id).count() == 0

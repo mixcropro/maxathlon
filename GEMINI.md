@@ -21,7 +21,7 @@ This file retains project goals, architecture decisions, conventions, and roadma
 - **Web / UI:** FastAPI + server-rendered Jinja2 templates + lightweight PWA (`static/manifest.json`, `static/sw.js`). No JS build step.
   - Strict CSP enforces `script-src 'self'` — **never** add inline `<script>`, inline styles, or inline `on*=` event handlers to templates.
 - **Database:** SQLAlchemy 2.0 (SQLite locally, Neon Postgres in production via `DATABASE_URL`).
-  - Currently uses `Base.metadata.create_all()` plus `_ensure_additive_columns()` on startup. Any additive DDL must be **PostgreSQL-compatible** (e.g., `TIMESTAMP WITH TIME ZONE`, not `DATETIME`). Alembic migrations are planned prior to production/public launch.
+  - Uses Alembic (`alembic.ini`, `migrations/versions/0001_initial_initial_schema.py`; run `uv run alembic upgrade head` for Postgres upgrades) alongside `Base.metadata.create_all()` + Postgres-safe `_ensure_additive_columns()` for seamless local dev. Any additive DDL must be **PostgreSQL-compatible** (e.g., `TIMESTAMP WITH TIME ZONE`, not `DATETIME`).
 - **Integrations:**
   - **Garmin Connect Personal API:** Official personal key → cached JWT bearer token (`garmin_token_encrypted`).
   - **Intervals.icu:** API key personal mode (activities, wellness, and nutrition macros).
@@ -62,6 +62,6 @@ If `uv` is unavailable in the environment, report that explicitly and never clai
    - Batch-loaded `WorkoutVersion` rows (`current_contents()`) and removed duplicate/looped PMC calculations in `today_view()`, `calendar._days()`, `insights.py`, and `plan.py`.
    - Fixed indoor dual-recording deduplication (`MyWhoosh` + `Edge 840` / `Forerunner 955`) when virtual distances differ or one is zero.
    - Stabilized the 2 weekday-sensitive tests by freezing Monday as `now_local_date`.
-   - Combined with `origin/main` features: Excel-style Week Sheet builder (`/calendar?view=sheet`), repeat/deload week, Health Connect `/api/nutrition` endpoint, Garmin kcal/load/TE & 30-day re-sync, planned MyWhoosh/Intervals.icu workouts, Gemini `thought_signature` & thinking level setting, and compact gym logger.
+   - Combined with `origin/main` features: Excel-style Week Sheet builder (`/calendar?view=sheet`), repeat/deload week, manual daily kcal/macro entry on `/nutrition` (with Garmin kcal & Intervals.icu merging), Garmin kcal/load/TE & 30-day re-sync, planned MyWhoosh/Intervals.icu workouts, Gemini `thought_signature` & thinking level setting, and compact gym logger.
 4. **Task 4 — Vercel + Neon Postgres Launch Prep**
    - Add Alembic migrations, verify production env & email backend, and configure hourly GitHub Actions sync.

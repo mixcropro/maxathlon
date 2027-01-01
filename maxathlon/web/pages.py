@@ -604,6 +604,73 @@ def nutrition_page(request: Request, user_id: UserId) -> Response:
         )
 
 
+@router.post("/nutrition/log")
+def nutrition_log(
+    user_id: UserId,
+    kcal: str = Form(""),
+    carbs_g: str = Form(""),
+    protein_g: str = Form(""),
+    fat_g: str = Form(""),
+    action: str = Form("save"),
+) -> Response:
+    from sqlalchemy import delete
+
+    from maxathlon.db import WellnessDay
+
+    def parse_opt(raw_val: str, lo: float, hi: float, ndigits: int) -> float | None:
+        text = raw_val.strip().replace(",", ".")
+        if not text:
+            return None
+        try:
+            v = float(text)
+        except ValueError:
+            return None
+        return round(v, ndigits) if math.isfinite(v) and lo <= v <= hi else None
+
+    with db.session() as s:
+        user = load_user(s, user_id)
+        form = latest_profile(s, user.id)
+        if form and "eating_disorder" in form.medical_conditions:
+            return back("/nutrition")
+        today = sync.now_local_date(user)
+        if action == "clear":
+            s.execute(
+                delete(WellnessDay).where(
+                    WellnessDay.user_id == user.id,
+                    WellnessDay.day == today,
+                    WellnessDay.source == "manual",
+                )
+            )
+            s.add(
+                AuditEvent(user_id=user.id, action="nutrition.cleared", subject=today.isoformat())
+            )
+            return back("/nutrition", "Cleared today's manual intake.")
+        k_val = parse_opt(kcal, 1, 15000, 0)
+        c_val = parse_opt(carbs_g, 0, 2500, 1)
+        p_val = parse_opt(protein_g, 0, 600, 1)
+        f_val = parse_opt(fat_g, 0, 600, 1)
+        if all(v is None for v in (k_val, c_val, p_val, f_val)):
+            return back(
+                "/nutrition", "Enter at least one valid number (kcal, carbs, protein or fat)."
+            )
+        row = s.scalars(
+            select(WellnessDay).where(
+                WellnessDay.user_id == user.id,
+                WellnessDay.day == today,
+                WellnessDay.source == "manual",
+            )
+        ).first()
+        if row is None:
+            row = WellnessDay(user_id=user.id, day=today, source="manual")
+            s.add(row)
+        row.kcal_consumed = k_val
+        row.carbs_g = c_val
+        row.protein_g = p_val
+        row.fat_g = f_val
+        s.add(AuditEvent(user_id=user.id, action="nutrition.logged", subject=today.isoformat()))
+    return back("/nutrition", "Today's intake saved.")
+
+
 @router.post("/nutrition/sweat")
 def sweat_test(
     request: Request,
@@ -726,7 +793,6 @@ def settings_page(request: Request, user_id: UserId, msg: str = "") -> Response:
                 "ai": bool(user.ai_key_encrypted),
                 "garmin": bool(user.garmin_key_encrypted),
                 "intervals": bool(user.intervals_key_encrypted),
-                "nutrition_token": bool(user.nutrition_token_hash),
             },
         )
 
@@ -739,7 +805,20 @@ def settings_ai(
     thinking: str = Form(""),
     base_url: str = Form(""),
     api_key: str = Form(""),
+    remove_key: str = Form(""),
 ) -> Response:
+    if remove_key:
+        with db.session() as s:
+            user = load_user(s, user_id)
+            user.ai_key_encrypted = ""
+            s.add(
+                AuditEvent(
+                    user_id=user.id,
+                    action="settings.ai",
+                    details={"provider": user.ai_provider, "removed_key": True},
+                )
+            )
+        return back("/settings", "AI API key removed.")
     if provider != "none" and provider not in PRESETS:
         return back("/settings", "Unknown provider.")
     if provider == "custom":
@@ -788,26 +867,6 @@ def settings_connections(
         user.auto_apply_reductions = bool(auto_apply)
         s.add(AuditEvent(user_id=user.id, action="settings.connections"))
     return back("/settings", "Connections saved.")
-
-
-@router.post("/settings/nutrition-token")
-def settings_nutrition_token(user_id: UserId, action: str = Form("create")) -> Response:
-    import hashlib
-    import secrets
-
-    with db.session() as s:
-        user = load_user(s, user_id)
-        if action == "revoke":
-            user.nutrition_token_hash = ""
-            s.add(AuditEvent(user_id=user.id, action="settings.nutrition_token.revoked"))
-            return back("/settings", "Nutrition sync token revoked.")
-        raw_token = secrets.token_urlsafe(32)
-        user.nutrition_token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-        s.add(AuditEvent(user_id=user.id, action="settings.nutrition_token.created"))
-    return back(
-        "/settings",
-        f"Nutrition sync token (shown once — copy now): {raw_token}",
-    )
 
 
 @router.post("/sync")

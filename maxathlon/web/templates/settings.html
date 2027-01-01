@@ -5,8 +5,10 @@
 <section class="card"><h2>Garmin (automatic sync)</h2>
 <p class="small">Uses Garmin's official <b>Personal API</b>. In Garmin Connect (web), open the <i>Personal API Key</i> page, select <b>Create Key</b>, accept the terms, choose an expiry, and paste the key here. It's shown only once by Garmin and is stored encrypted here.</p>
 <form method="post" action="/settings/connections" class="stack">
-  <label>Garmin personal API key ({{ "saved" if has.garmin else "not set" }}) <input name="garmin_key" type="password" autocomplete="off" placeholder="paste to set or replace"></label>
-  <label>Intervals.icu API key (optional, {{ "saved" if has.intervals else "not set" }}) <input name="intervals_key" type="password" autocomplete="off"></label>
+  <label><span class="secret-head"><span>Garmin personal API key</span><span class="tag {{ 'saved' if has.garmin else 'unset' }}">{{ 'Saved' if has.garmin else 'Not set' }}</span></span>
+    <input name="garmin_key" type="password" autocomplete="off" {% if has.garmin %}class="secret-saved" {% endif %}placeholder="{{ '•••••••••••• (saved — paste new key to replace)' if has.garmin else 'Paste your Garmin personal API key' }}"></label>
+  <label><span class="secret-head"><span>Intervals.icu API key (optional)</span><span class="tag {{ 'saved' if has.intervals else 'unset' }}">{{ 'Saved' if has.intervals else 'Not set' }}</span></span>
+    <input name="intervals_key" type="password" autocomplete="off" {% if has.intervals %}class="secret-saved" {% endif %}placeholder="{{ '•••••••••••• (saved — paste new key to replace)' if has.intervals else 'Paste your Intervals.icu API key (optional)' }}"></label>
   <label><input type="checkbox" name="auto_apply" {% if user.auto_apply_reductions %}checked{% endif %}> Automatically apply suggestions that only <b>reduce</b> training (still recorded; adding training always needs your OK)</label>
   <div class="actions"><button>Save</button>
   {% if has.garmin %}<button name="remove" value="garmin" class="secondary">Disconnect Garmin</button>{% endif %}
@@ -33,21 +35,14 @@
     <option value="medium" {% if user.ai_thinking == "medium" %}selected{% endif %}>Medium</option>
     <option value="high" {% if user.ai_thinking == "high" %}selected{% endif %}>High (deepest)</option>
   </select></label>
-  <label>API key ({{ "saved" if has.ai else "not set" }}) <input name="api_key" type="password" autocomplete="off"></label>
+  <label><span class="secret-head"><span>API key</span><span class="tag {{ 'saved' if has.ai else 'unset' }}">{{ 'Saved' if has.ai else 'Not set' }}</span></span>
+    <input name="api_key" type="password" autocomplete="off" {% if has.ai %}class="secret-saved" {% endif %}placeholder="{{ '•••••••••••• (saved — paste new key to replace)' if has.ai else 'Paste your provider API key' }}"></label>
   <label>Custom URL (only for "Other") <input name="base_url" value="{{ user.ai_base_url }}" placeholder="https://..."></label>
   </div>
   <details class="small"><summary>Where do I get a key?</summary><ul>{% for pid, p in presets.items() %}<li><b>{{ p.label }}</b>: {{ p.key_help }}{% if p.default_model %} Default model: {{ p.default_model }}.{% endif %}</li>{% endfor %}</ul></details>
-  <div class="actions"><button>Save AI settings</button></div>
+  <div class="actions"><button>Save AI settings</button>
+    {% if has.ai %}<button name="remove_key" value="1" class="secondary">Remove API key</button>{% endif %}</div>
 </form></section>
-
-<section class="card"><h2>Nutrition sync (MyFitnessPal via Health Connect)</h2>
-<p class="small">Use an Android Health Connect automation (e.g. Tasker, MacroDroid, or HTTP Shortcuts) to push daily macros from Health Connect to <code>POST /api/nutrition</code> with <code>Authorization: Bearer &lt;token&gt;</code> and JSON <code>{"kcal": 2400, "carbs_g": 280, "protein_g": 165, "fat_g": 70}</code>.</p>
-<p class="small muted">Status: {{ "token active" if has.nutrition_token else "not configured" }}</p>
-<form method="post" action="/settings/nutrition-token" class="actions">
-  <button class="secondary" name="action" value="create">{{ "Regenerate token" if has.nutrition_token else "Generate nutrition token" }}</button>
-  {% if has.nutrition_token %}<button class="secondary" name="action" value="revoke">Revoke token</button>{% endif %}
-</form>
-</section>
 
 <section class="card"><h2>Add data manually (optional)</h2>
 <p class="small muted">Normally everything comes from Garmin automatically. Use these only for sessions recorded elsewhere or older history.</p>

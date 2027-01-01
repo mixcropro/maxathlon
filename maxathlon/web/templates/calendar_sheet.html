@@ -22,11 +22,11 @@
   {% endfor %}
     <div class="metric"><span class="small muted">Total</span><b>{{ days|sum(attribute="planned_min") }} min</b><span class="small muted">done {{ days|sum(attribute="done_min") }} min</span></div>
   </div>
-  {% for wmsg in warnings %}<p class="small" style="margin-top:8px">{{ wmsg }}</p>{% else %}<p class="small muted" style="margin-top:8px">✅ Week balanced.</p>{% endfor %}
+  {% for wmsg in warnings %}<p class="small mt-sm">{{ wmsg }}</p>{% else %}<p class="small muted mt-sm">✅ Week balanced.</p>{% endfor %}
   <div class="actions">
     <form method="post" action="/week/repeat" class="inline">
       <input type="hidden" name="start" value="{{ first }}">
-      <label class="small">Repeat this week for <input name="weeks" type="number" min="1" max="12" value="4" style="width:64px"> weeks</label>
+      <label class="small">Repeat this week for <input name="weeks" type="number" min="1" max="12" value="4" class="w-xs"> weeks</label>
       <button class="secondary">Copy week forward</button>
     </form>
     <form method="post" action="/week/deload" class="inline">
@@ -52,7 +52,7 @@
         <td><select name="sport_{{ i }}" aria-label="Sport">{% for sp in kinds %}<option value="{{ sp }}" {% if p.workout.sport == sp %}selected{% endif %}>{{ sp }}</option>{% endfor %}</select></td>
         <td><select name="kind_{{ i }}" aria-label="Type">{% for sp, ks in kinds.items() %}<optgroup label="{{ sp }}">{% for k in ks %}<option value="{{ k }}" {% if p.workout.kind == k %}selected{% endif %}>{{ k.replace("_"," ") }}</option>{% endfor %}</optgroup>{% endfor %}</select></td>
         <td><input name="title_{{ i }}" value="{{ p.content.title }}" maxlength="80"></td>
-        <td><input name="min_{{ i }}" type="number" min="10" max="480" value="{{ ((p.content.duration_s or 0) / 60)|round|int }}" style="width:72px"></td>
+        <td><input name="min_{{ i }}" type="number" min="10" max="480" value="{{ ((p.content.duration_s or 0) / 60)|round|int }}" class="w-sm"></td>
         <td><input name="target_{{ i }}" value="{{ p.content.get('note', '') }}" maxlength="120" placeholder="Z2 / 140 bpm"></td>
         <td><input name="notes_{{ i }}" value="{{ p.content.get('stimulus', '') }}" maxlength="500" placeholder="focus / blocks"></td>
         <td><select name="status_{{ i }}">{% for st in ["planned","completed","skipped"] %}<option value="{{ st }}" {% if p.workout.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></td>
@@ -64,7 +64,7 @@
         <td><select name="new_sport_{{ d_idx }}">{% for sp in kinds %}<option value="{{ sp }}">{{ sp }}</option>{% endfor %}</select></td>
         <td><select name="new_kind_{{ d_idx }}">{% for sp, ks in kinds.items() %}<optgroup label="{{ sp }}">{% for k in ks %}<option value="{{ k }}">{{ k.replace("_"," ") }}</option>{% endfor %}</optgroup>{% endfor %}</select></td>
         <td><input name="new_title_{{ d_idx }}" maxlength="80" placeholder="add session..."></td>
-        <td><input name="new_min_{{ d_idx }}" type="number" min="10" max="480" placeholder="min" style="width:72px"></td>
+        <td><input name="new_min_{{ d_idx }}" type="number" min="10" max="480" placeholder="min" class="w-sm"></td>
         <td><input name="new_target_{{ d_idx }}" maxlength="120" placeholder="target"></td>
         <td><input name="new_notes_{{ d_idx }}" maxlength="500" placeholder="notes"></td>
         <td colspan="2" class="small">

@@ -60,6 +60,7 @@ athletes connect their Garmin requires Garmin's Business program.
    - `CRON_SECRET` = another random string
    - `INVITE_CODE` = optional; set it to keep registration private
    - `PUBLIC_BASE_URL` = your app URL (used in email links)
+   - Database migrations: run `uv run alembic upgrade head` against production Postgres before opening registration to the public (baseline: `migrations/versions/0001_initial_initial_schema.py`)
    - Email for verification/password reset: `EMAIL_BACKEND=smtp` with `SMTP_HOST`, `SMTP_USER`,
      `SMTP_PASSWORD`, `EMAIL_FROM` (e.g. Gmail with an app password), or `EMAIL_BACKEND=resend`
      with `RESEND_API_KEY`

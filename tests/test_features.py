@@ -476,3 +476,47 @@ def test_combined_fixes(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> 
         client.post("/workout/1/adapt", data={"trigger": "bad"}, follow_redirects=False).status_code
         == 303
     )
+
+
+def test_settings_secret_ux_csp_and_alembic(client: TestClient, tmp_path: object) -> None:
+    import re
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+
+    from maxathlon.db import User
+
+    # 1. No inline <script> or style= attributes in any template (strict CSP)
+    for tpl in Path("maxathlon/web/templates").glob("*.html"):
+        text = tpl.read_text(encoding="utf-8")
+        assert not re.search(r"<script(?![^>]*\bsrc=)", text, re.I), tpl.name
+        assert not re.search(r"\bstyle=", text, re.I), tpl.name
+
+    # 2. Saved secrets show Saved badge + masked styling without leaking raw values; removable
+    ready(client)
+    g_secret, i_secret, a_secret = "garmin-raw-123", "icu-raw-456", "ai-raw-789"
+    client.post(
+        "/settings/connections",
+        data={"garmin_key": g_secret, "intervals_key": i_secret},
+    )
+    client.post("/settings/ai", data={"provider": "gemini", "api_key": a_secret})
+    html = client.get("/settings").text
+    for secret in (g_secret, i_secret, a_secret):
+        assert secret not in html
+    assert html.count("secret-saved") == 3
+    assert html.count(">Saved<") == 3
+    assert "Remove API key" in html
+    client.post("/settings/ai", data={"remove_key": "1"})
+    with db.session() as s:
+        u = s.query(User).filter(User.email == "me@example.com").one()
+        assert u.ai_key_encrypted == ""
+    assert client.get("/settings").text.count("secret-saved") == 2
+
+    # 3. Alembic baseline migration round-trips cleanly on a fresh SQLite DB
+    db_file = Path(str(tmp_path)) / "alembic_test.db"
+    cfg = Config("alembic.ini")
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_file.as_posix()}")
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")

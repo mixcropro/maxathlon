@@ -26,8 +26,19 @@ table { border-collapse:collapse; width:100%; font-size:.9rem; } th, td { text-a
 .sport-strength { border-left:4px solid #7c3aed; }
 form.stack label { display:block; margin:8px 0 2px; font-weight:600; font-size:.9rem; }
 input, select, textarea, button { font:inherit; } input, select, textarea { width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select { min-height:38px; line-height:1.25; }
 input[type=checkbox], input[type=radio] { width:auto; }
-.row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+form.stack label > input:not([type=checkbox]):not([type=radio]), form.stack label > select, form.stack label > textarea { margin-top:4px; }
+.row { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; align-items:stretch; }
+.row > label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; margin:0; }
+.row > label:has(input[type=checkbox]), .row > label:has(input[type=radio]) { flex-direction:row; align-items:center; justify-content:flex-start; gap:6px; }
+.row > label > input, .row > label > select, .row > label > textarea { margin-top:0; }
+.secret-saved { background:#f0fdf4; border-color:#86efac; }
+.secret-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.tag.saved { background:#bbf7d0; color:#14532d; }
+.tag.unset { background:#f1f5f9; color:var(--muted); }
+.mt-sm { margin-top:8px; } .block { display:block; }
+.w-xs { width:64px; max-width:64px; } .w-sm { width:76px; max-width:76px; } .w-md { width:84px; max-width:84px; }
 button, .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; cursor:pointer; text-decoration:none; display:inline-block; }
 button.secondary { background:#e2e8f0; color:var(--ink); } button.danger { background:var(--red); } button.link { background:none; padding:0; color:var(--accent); }
 .inline { display:inline; } .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }

@@ -174,7 +174,7 @@ def review_last_week(s: Session, user: User, today: date) -> dict[str, Any]:
 
 
 def logged_nutrition(s: Session, user_id: int, day: date) -> dict[str, Any] | None:
-    """Logged daily kcal and macros from Intervals.icu / wellness sync, if any."""
+    """Merged daily kcal/macros (priority: manual > intervals > garmin > other)."""
     rows = list(
         s.scalars(
             select(WellnessDay)
@@ -182,16 +182,49 @@ def logged_nutrition(s: Session, user_id: int, day: date) -> dict[str, Any] | No
             .order_by(WellnessDay.id.desc())
         )
     )
-    for row in rows:
-        if any(v is not None for v in (row.kcal_consumed, row.carbs_g, row.protein_g, row.fat_g)):
-            return {
+    priority = {"manual": 0, "intervals": 1, "garmin": 2}
+    ordered = sorted(rows, key=lambda r: (priority.get(r.source, 3), -r.id))
+    kcal: int | None = None
+    carbs_g: float | None = None
+    protein_g: float | None = None
+    fat_g: float | None = None
+    used: list[str] = []
+    manual: dict[str, Any] | None = None
+    for row in ordered:
+        took = False
+        if row.source == "manual" and any(
+            v is not None for v in (row.kcal_consumed, row.carbs_g, row.protein_g, row.fat_g)
+        ):
+            manual = {
                 "kcal": round(row.kcal_consumed) if row.kcal_consumed is not None else None,
-                "carbs_g": round(row.carbs_g) if row.carbs_g is not None else None,
-                "protein_g": round(row.protein_g) if row.protein_g is not None else None,
-                "fat_g": round(row.fat_g) if row.fat_g is not None else None,
-                "source": row.source,
+                "carbs_g": round(row.carbs_g, 1) if row.carbs_g is not None else None,
+                "protein_g": round(row.protein_g, 1) if row.protein_g is not None else None,
+                "fat_g": round(row.fat_g, 1) if row.fat_g is not None else None,
             }
-    return None
+        if kcal is None and row.kcal_consumed is not None:
+            kcal = round(row.kcal_consumed)
+            took = True
+        if carbs_g is None and row.carbs_g is not None:
+            carbs_g = round(row.carbs_g)
+            took = True
+        if protein_g is None and row.protein_g is not None:
+            protein_g = round(row.protein_g)
+            took = True
+        if fat_g is None and row.fat_g is not None:
+            fat_g = round(row.fat_g)
+            took = True
+        if took and row.source not in used:
+            used.append(row.source)
+    if not used:
+        return None
+    return {
+        "kcal": kcal,
+        "carbs_g": carbs_g,
+        "protein_g": protein_g,
+        "fat_g": fat_g,
+        "source": " + ".join(used),
+        "manual": manual,
+    }
 
 
 def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
@@ -253,7 +286,8 @@ def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
             body_goal=form.body_goal,
         )
     conditions = frozenset(form.medical_conditions) if form else frozenset()
-    intake = None if "eating_disorder" in conditions else logged_nutrition(s, user.id, today)
+    hide_intake = "eating_disorder" in conditions
+    intake = None if hide_intake else logged_nutrition(s, user.id, today)
     return {
         "personal": personal,
         "load": plan.load.value,
@@ -265,6 +299,8 @@ def nutrition_today(s: Session, user: User, today: date) -> dict[str, Any]:
         "sessions": sessions,
         "mass_known": bool(mass),
         "intake": intake,
+        "hide_intake": hide_intake,
+        "manual_intake": None if hide_intake else (intake.get("manual") if intake else None),
     }
 
 

@@ -24,7 +24,7 @@ templates.env.filters["activity_summary"] = activity_highlights
 SESSION_COOKIE = "maxathlon_session"
 FLASH_COOKIE = "maxathlon_flash"
 # Paths that can't carry a session yet, or are machine-to-machine.
-CSRF_EXEMPT_PREFIXES = ("/api/",)
+CSRF_EXEMPT_PREFIXES = ("/api/cron",)
 
 
 class NotLoggedIn(Exception):
